@@ -9,7 +9,12 @@ import { remarkCallouts } from './src/plugins/remark-callouts.mjs';
 
 export default defineConfig({
   site: 'https://iamthakur.com',
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap({
+      filter: (page) => !page.includes('/blog/drafts/'),
+    }),
+  ],
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath, remarkDirective, remarkCallouts],

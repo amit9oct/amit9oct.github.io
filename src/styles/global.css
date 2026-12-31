@@ -388,6 +388,37 @@ pre {
   flex-wrap: wrap;
   gap: 0.4rem 1.1rem;
 }
+.draft-banner {
+  border-left-color: var(--gold);
+  background: var(--gold-wash);
+  font-size: 0.98rem;
+  margin: 1.25rem 0 1.5rem;
+}
+.draft-banner .callout-label {
+  color: var(--gold);
+  margin-bottom: 0.25rem;
+}
+.draft-pill {
+  color: var(--gold);
+  background: var(--gold-wash);
+  border-radius: 3px;
+  padding: 0.05rem 0.45rem;
+}
+.dev-drafts ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.dev-drafts li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0;
+}
+.dev-drafts li .mono {
+  font-size: 0.72rem;
+  word-break: break-all;
+}
 
 /* ---------- Themes (research areas) ---------- */
 .themes {

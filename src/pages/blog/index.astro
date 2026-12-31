@@ -1,10 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PostList from '../../components/PostList.astro';
-import { getPosts } from '../../lib/utils';
+import { getDevDrafts, getPosts } from '../../lib/utils';
 import { site } from '../../data/site';
 
 const posts = await getPosts();
+const devDrafts = import.meta.env.DEV ? await getDevDrafts() : [];
 const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
 ---
 
@@ -16,6 +17,28 @@ const years = [...new Set(posts.map((p) => p.data.date.getUTCFullYear()))];
       <p>The intuition behind formal reasoning, AI agents, and verified code.</p>
     </header>
     <div class="measure">
+      {
+        import.meta.env.DEV && devDrafts.length > 0 && (
+          <aside class="callout draft-banner dev-drafts" aria-label="Local drafts">
+            <p class="callout-label">
+              <strong>Drafts (visible in local dev only)</strong>
+            </p>
+            <ul>
+              {devDrafts.map((d) => {
+                const href = d.data.draftId ? `/blog/drafts/${d.data.draftId}` : `/blog/${d.id}`;
+                return (
+                  <li>
+                    <a href={href}>{d.data.title}</a>
+                    <span class="mono muted">
+                      {d.data.draftId ? `unlisted · ${href}` : 'local only · add draftId to share'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+        )
+      }
       {
         years.map((y) => (
           <section>

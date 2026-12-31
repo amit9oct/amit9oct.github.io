@@ -1,0 +1,118 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Comments from './Comments.astro';
+import { formatDate, readingTime, tagSlug } from '../lib/utils';
+import { site } from '../data/site';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  isDraft?: boolean;
+}
+
+const { post, isDraft = post.data.draft } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, subtitle, date, updated, tags, thumbnail, paper, code, comments } = post.data;
+const showComments = !isDraft && comments;
+const shareUrl = `https://x.com/intent/tweet?${new URLSearchParams({
+  text: title,
+  url: new URL(`/blog/${post.id}`, Astro.site).toString(),
+  via: site.x,
+})}`;
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+<Base title={isDraft ? `[Draft] ${title}` : title} description={subtitle ?? title} image={thumbnail} type="article" noindex={isDraft}>
+  <article class="container">
+    <header class="post-header">
+      <a class="label" href="/blog" style="text-decoration:none">← Blog</a>
+      {
+        isDraft && (
+          <aside class="callout draft-banner" role="note">
+            <p class="callout-label">
+              <strong>Unlisted draft</strong>
+            </p>
+            <p>
+              This is a work-in-progress preview shared for early feedback. It isn’t listed publicly yet—please don’t
+              share this link broadly.
+            </p>
+          </aside>
+        )
+      }
+      <h1>{title}</h1>
+      {subtitle && <p class="subtitle">{subtitle}</p>}
+      <div class="meta">
+        {isDraft && <span class="draft-pill">Draft</span>}
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        {updated && <span>updated {formatDate(updated)}</span>}
+        <span>{readingTime(post.body)} min read</span>
+      </div>
+      {
+        (paper || code || showComments) && (
+          <div class="post-links">
+            {paper && <a class="btn" href={paper}>Paper ↗</a>}
+            {code && <a class="btn" href={code}>Code ↗</a>}
+            {showComments && (
+              <a class="btn" href="#discussion" data-comment-count>
+                Comments ↓
+              </a>
+            )}
+          </div>
+        )
+      }
+    </header>
+
+    <div class="post-layout">
+      <div class="prose">
+        <Content />
+      </div>
+      {
+        toc.length > 2 && (
+          <nav class="toc" aria-label="Table of contents">
+            <span class="label">Contents</span>
+            <ol>
+              {toc.map((h) => (
+                <li class={`d${h.depth}`}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
+    </div>
+
+    <div class="post-end qed" aria-hidden="true">∎</div>
+
+    <footer class="post-footer">
+      {
+        tags.length > 0 && (
+          <div class="tags" style="margin-bottom:1rem">
+            {tags.map((t) =>
+              isDraft ? <span>#{t}</span> : <a href={`/blog/tags/${tagSlug(t)}`}>#{t}</a>,
+            )}
+          </div>
+        )
+      }
+      {
+        isDraft ? (
+          <>
+            Early feedback, corrections, or pushback? I'd love to hear from you.{' '}
+            <a href={`mailto:${site.email}`}>Email me</a>, <a href={`https://x.com/${site.x}`}>message me on X</a>, or{' '}
+            <a href={site.calendly}>book a chat</a>.
+          </>
+        ) : (
+          <>
+            Thoughts or questions? I'd love to hear from you. <a href={`mailto:${site.email}`}>Email me</a>,{' '}
+            <a href={`https://x.com/${site.x}`}>find me on X</a>, or <a href={site.calendly}>book a chat</a>.
+            <div class="post-links">
+              <a class="btn" href={shareUrl}>Share on X ↗</a>
+            </div>
+          </>
+        )
+      }
+    </footer>
+
+    {showComments && <Comments term={`blog/${post.id}`} />}
+  </article>
+</Base>

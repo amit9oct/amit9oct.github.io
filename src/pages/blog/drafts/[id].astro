@@ -1,0 +1,16 @@
+---
+import BlogPost from '../../../components/BlogPost.astro';
+import { getShareableDrafts } from '../../../lib/utils';
+
+export async function getStaticPaths() {
+  const drafts = await getShareableDrafts();
+  return drafts.map((post) => ({
+    params: { id: post.data.draftId! },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+---
+
+<BlogPost post={post} isDraft={true} />
