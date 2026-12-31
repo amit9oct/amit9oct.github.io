@@ -1,0 +1,238 @@
+---
+// Interactive 5-glyph syntax anatomy explorer for the JAZ console.
+const glyphs = [
+  {
+    id: 'prompt',
+    chip: '> prompt',
+    badge: 'Agent turn',
+    tone: 'accent',
+    line: '> summarize the anomalies in {df} by island',
+    what: 'Calls jaz.invoke under the hood. The model writes and executes Python inside your live session, showing every In [0] / Out[0] step.',
+    boundary: 'You see the code it ran—not just a fluent summary.',
+  },
+  {
+    id: 'interp',
+    chip: '{var}',
+    badge: 'Pass live object',
+    tone: 'accent',
+    line: '> compare the bill length distributions in {df} for {heaviest}',
+    what: 'Interpolates live Python objects—DataFrames, lists, tensors, figures—directly into the prompt by name without serializing to JSON or pasting CSVs.',
+    boundary: 'Zero copy-paste. The object stays in local RAM.',
+  },
+  {
+    id: 'typed',
+    chip: 'name: T <-',
+    badge: 'Typed capture',
+    tone: 'gold',
+    line: 'heaviest: str <- the heaviest species in {df}, on average',
+    what: 'Captures a typed Python return value straight into your session namespace (enforced via ReturnType). Immediately compute with heaviest in Python.',
+    boundary: 'No fragile regex parsing of markdown prose.',
+  },
+  {
+    id: 'inspect',
+    chip: '?var',
+    badge: 'Audit context',
+    tone: 'accent',
+    line: '?df',
+    what: 'Prints the exact summary string the agent will receive for df—columns, shape, dtypes, and sample rows—before or after you call a model.',
+    boundary: 'Know precisely what leaves your machine.',
+  },
+  {
+    id: 'mode',
+    chip: '! & /vars',
+    badge: 'Escape hatch',
+    tone: 'gold',
+    line: "!   # toggle > ↔ >>>   |   _.savefig('weights.png')   |   /vars",
+    what: 'Hit ! (or Esc) to flip between agent mode (>) and raw Python REPL mode (>>>). The last returned object is bound to _, and /vars lists active variables.',
+    boundary: 'Zero tokens spent when plain Python is faster.',
+  },
+];
+---
+
+<figure class="glyph-strip" data-glyph-strip>
+  <div class="gs-top">
+    <span class="label">The five-glyph vocabulary</span>
+    <span class="gs-hint mono">click any glyph</span>
+  </div>
+
+  <div class="gs-tabs" role="tablist" aria-label="JAZ console syntax">
+    {
+      glyphs.map((g, i) => (
+        <button
+          type="button"
+          role="tab"
+          class={`gs-tab gs-tone-${g.tone}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          data-glyph-tab={g.id}
+        >
+          {g.chip}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="gs-cards">
+    {
+      glyphs.map((g, i) => (
+        <div class="gs-card" data-glyph-panel={g.id} hidden={i !== 0}>
+          <div class="gs-codebar">
+            <span class={`gs-badge gs-badge-${g.tone}`}>{g.badge}</span>
+            <code class="gs-line">{g.line}</code>
+          </div>
+          <p class="gs-what">{g.what}</p>
+          <p class="gs-boundary">
+            <span class="mono">Why it matters:</span> {g.boundary}
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</figure>
+
+<style>
+  .glyph-strip {
+    --jaz-berry: #b6397a;
+    --jaz-berry-soft: rgba(182, 57, 122, 0.09);
+    --jaz-teal: #105c66;
+    --jaz-teal-soft: rgba(16, 92, 102, 0.09);
+    margin: 2rem 0;
+    padding: 1rem 1.15rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  :global(:root[data-theme='dark']) .glyph-strip {
+    --jaz-berry: #ff80c1;
+    --jaz-berry-soft: rgba(255, 128, 193, 0.14);
+    --jaz-teal: #36bcc6;
+    --jaz-teal-soft: rgba(54, 188, 198, 0.14);
+  }
+  .gs-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.7rem;
+  }
+  .gs-hint {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .gs-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+  }
+  .gs-tab {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--code-bg);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+  .gs-tab:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .gs-tab.gs-tone-accent[aria-selected='true'] {
+    border-color: var(--jaz-berry);
+    background: var(--jaz-berry-soft);
+    color: var(--jaz-berry);
+    font-weight: 600;
+  }
+  .gs-tab.gs-tone-gold[aria-selected='true'] {
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .gs-card {
+    animation: gsPop 0.2s ease;
+  }
+  .gs-codebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.65rem 0.8rem;
+    overflow-x: auto;
+  }
+  .gs-badge {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.14rem 0.45rem;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .gs-badge-accent {
+    background: var(--jaz-berry-soft);
+    color: var(--jaz-berry);
+  }
+  .gs-badge-gold {
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+  }
+  .gs-line {
+    background: none !important;
+    padding: 0 !important;
+    font-size: 0.82rem;
+    color: var(--ink);
+    white-space: pre;
+  }
+  .gs-what {
+    margin: 0.75rem 0 0.4rem;
+    font-size: 0.96rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .gs-boundary {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .gs-boundary .mono {
+    font-size: 0.76rem;
+    color: var(--ink);
+  }
+  @keyframes gsPop {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gs-card {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-glyph-strip]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-glyph-tab]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-glyph-panel]');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.glyphTab;
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        panels.forEach((p) => {
+          p.hidden = p.dataset.glyphPanel !== id;
+        });
+      });
+    });
+  });
+</script>

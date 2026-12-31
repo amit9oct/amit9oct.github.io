@@ -1,0 +1,389 @@
+---
+interface Props {
+  scenarioId: '1b' | '2' | '3a' | '3b';
+  label: string;
+}
+
+const { scenarioId, label } = Astro.props;
+const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
+---
+
+<details class="prov-drawer" data-prov-drawer data-json-url={jsonUrl}>
+  <summary class="prov-summary">
+    <span class="prov-sum-left">
+      <span class="prov-badge mono">Provenance</span>
+      <span>{label}</span>
+    </span>
+    <span class="prov-sum-hint mono">click to inspect full steps</span>
+  </summary>
+
+  <div class="prov-body" data-prov-body>
+    <div class="prov-loading mono">Loading logged steps &amp; tool traces…</div>
+  </div>
+</details>
+
+<style>
+  .prov-drawer {
+    --jaz-berry: #b6397a;
+    --jaz-berry-soft: rgba(182, 57, 122, 0.09);
+    --jaz-teal: #105c66;
+    --jaz-teal-soft: rgba(16, 92, 102, 0.09);
+    margin: 1.25rem 0 2.25rem;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--jaz-teal);
+    border-radius: 0 7px 7px 0;
+    background: var(--paper-raised);
+    overflow: hidden;
+  }
+  :global(:root[data-theme='dark']) .prov-drawer {
+    --jaz-berry: #ff80c1;
+    --jaz-berry-soft: rgba(255, 128, 193, 0.14);
+    --jaz-teal: #36bcc6;
+    --jaz-teal-soft: rgba(54, 188, 198, 0.14);
+  }
+  .prov-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 0.9rem;
+    cursor: pointer;
+    background: var(--code-bg);
+    font-size: 0.9rem;
+    color: var(--ink);
+    list-style: none;
+  }
+  .prov-summary::-webkit-details-marker {
+    display: none;
+  }
+  .prov-summary:hover {
+    color: var(--jaz-teal);
+  }
+  .prov-sum-left {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 500;
+  }
+  .prov-badge {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.14rem 0.45rem;
+    border-radius: 4px;
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .prov-sum-hint {
+    font-size: 0.69rem;
+    color: var(--muted);
+  }
+  .prov-drawer[open] .prov-sum-hint::before {
+    content: '▾ ';
+  }
+  .prov-drawer:not([open]) .prov-sum-hint::before {
+    content: '▸ ';
+  }
+
+  .prov-body {
+    padding: 0.9rem 1rem 1rem;
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .prov-loading {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .prov-body :global(.pb-top) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+  .prov-body :global(.pb-tabs) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .prov-body :global(.pb-tab) {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .prov-body :global(.pb-tab.is-active) {
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .prov-body :global(.pb-raw) {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .prov-body :global(.pb-raw:hover) {
+    color: var(--jaz-teal);
+  }
+
+  .prov-body :global(.pb-meta) {
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .prov-body :global(.pb-turns) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .prov-body :global(.pb-turn) {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--paper-raised);
+    overflow: hidden;
+  }
+  .prov-body :global(.pb-turn-head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.45rem 0.7rem;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+  }
+  .prov-body :global(.pb-turn-tag) {
+    color: var(--jaz-berry);
+    font-weight: 700;
+  }
+  .prov-body :global(.pb-turn-stats) {
+    color: var(--muted);
+  }
+  .prov-body :global(.pb-prompt) {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--jaz-berry-soft) 50%, var(--paper-raised));
+    border-bottom: 1px solid var(--rule);
+  }
+  .prov-body :global(.pb-prompt-lbl) {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    color: var(--jaz-berry);
+    margin-right: 0.4rem;
+    font-weight: 600;
+  }
+  .prov-body :global(.pb-steps) {
+    padding: 0.55rem 0.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .prov-body :global(.pb-step) {
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .prov-body :global(.pb-step summary) {
+    cursor: pointer;
+    padding: 0.3rem 0.55rem;
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    color: var(--ink-soft);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .prov-body :global(.pb-step summary:hover) {
+    color: var(--jaz-teal);
+  }
+  .prov-body :global(.pb-tool-pill) {
+    color: var(--jaz-teal);
+    font-weight: 600;
+    margin-right: 0.35rem;
+  }
+  .prov-body :global(.pb-code) {
+    margin: 0 !important;
+    padding: 0.55rem 0.65rem !important;
+    border: 0 !important;
+    border-top: 1px solid var(--rule) !important;
+    border-radius: 0 !important;
+    background: var(--code-bg) !important;
+    font-family: var(--mono);
+    font-size: 0.71rem !important;
+    line-height: 1.48 !important;
+    max-height: 18rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .prov-body :global(.pb-out) {
+    margin: 0.25rem 0 0;
+    padding: 0.45rem 0.65rem;
+    background: var(--code-bg);
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    color: var(--ink-soft);
+    white-space: pre-wrap;
+    max-height: 10rem;
+    overflow: auto;
+  }
+  .prov-body :global(.pb-diff-grid) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .prov-body :global(.pb-diff-title) {
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--jaz-teal);
+    margin-bottom: 0.3rem;
+  }
+</style>
+
+<script>
+  function esc(s: string) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function renderJazTab(data: any) {
+    const j = data.jaz;
+    const html = [`<div class="pb-meta">Model: ${esc(data.model)} · Total: ${j.total_wall_s}s · $${j.total_cost_usd.toFixed(4)} · ${j.total_calls} LLM calls · Artifacts: ${j.artifacts.length ? esc(j.artifacts.join(', ')) : 'none'}</div>`];
+    html.push('<div class="pb-turns">');
+    for (const t of j.turns) {
+      const tokStr = t.prompt_tokens
+        ? `${t.prompt_tokens.toLocaleString()} in (${t.cached_tokens.toLocaleString()} cached) / ${t.completion_tokens.toLocaleString()} out`
+        : `${t.completion_tokens.toLocaleString()} out`;
+      html.push('<div class="pb-turn">');
+      html.push(`<div class="pb-turn-head"><span class="pb-turn-tag">Turn ${t.turn}</span><span class="pb-turn-stats">${t.wall_s}s · ${t.llm_calls} call${t.llm_calls === 1 ? '' : 's'} · ${tokStr} · $${t.cost_usd.toFixed(4)}</span></div>`);
+      html.push(`<div class="pb-prompt"><span class="pb-prompt-lbl">Prompt</span>${esc(t.prompt)}</div>`);
+      html.push('<div class="pb-steps">');
+      if (t.steps.length === 0) {
+        html.push(`<div class="pb-out">Direct Python (0 LLM calls): ${esc(t.stdout || 'ok')}</div>`);
+      } else {
+        for (const s of t.steps) {
+          html.push(`<details class="pb-step"><summary><span><span class="pb-tool-pill">Step ${s.step}</span>${esc(s.code.split('\n')[0].slice(0, 80))}</span><span>${s.wall_s}s · ${s.completion_tokens} out · $${s.cost_usd.toFixed(4)}</span></summary><pre class="pb-code"><code>${esc(s.code)}</code></pre></details>`);
+        }
+        if (t.bound_repr) {
+          html.push(`<div class="pb-out"><strong>Bound value:</strong> ${esc(t.bound_repr)}</div>`);
+        }
+        if (t.stdout) {
+          html.push(`<div class="pb-out"><strong>Output:</strong> ${esc(t.stdout)}</div>`);
+        }
+      }
+      html.push('</div></div>');
+    }
+    html.push('</div>');
+    return html.join('');
+  }
+
+  function renderClaudeTab(data: any) {
+    const c = data.claude;
+    const timeoutNote = c.timed_out ? ' (T4 hit 300s timeout)' : '';
+    const html = [`<div class="pb-meta">Model: ${esc(data.model)} (--bare) · Total: ${c.total_wall_s}s${timeoutNote} · $${c.total_cost_usd.toFixed(4)} (de-cumulated) · ${c.total_turns} turns · Files on disk: ${c.artifacts.length ? esc(c.artifacts.join(', ')) : 'repo only'}</div>`];
+    html.push('<div class="pb-turns">');
+    for (const t of c.turns) {
+      const tokStr = t.prompt_tokens
+        ? `${t.prompt_tokens.toLocaleString()} in (${t.cached_tokens.toLocaleString()} cached) / ${t.completion_tokens.toLocaleString()} out`
+        : (t.timed_out ? 'timed out at 300s' : '0');
+      const costStr = t.timed_out ? 'timeout' : `$${t.cost_usd.toFixed(4)}`;
+      html.push('<div class="pb-turn">');
+      html.push(`<div class="pb-turn-head"><span class="pb-turn-tag">Turn ${t.turn}${t.timed_out ? ' · TIMEOUT' : ''}</span><span class="pb-turn-stats">${t.wall_s}s · ${t.tools.length} tool call${t.tools.length === 1 ? '' : 's'} · ${tokStr} · ${costStr}</span></div>`);
+      html.push(`<div class="pb-prompt"><span class="pb-prompt-lbl">Prompt</span>${esc(t.prompt)}</div>`);
+      html.push('<div class="pb-steps">');
+      t.tools.forEach((tl: any, i: number) => {
+        html.push(`<details class="pb-step"><summary><span><span class="pb-tool-pill">${i + 1}. ${esc(tl.tool)}</span>${esc(tl.summary)}</span></summary><pre class="pb-code"><code>${esc(tl.detail)}</code></pre></details>`);
+      });
+      if (t.result_preview) {
+        html.push(`<details class="pb-step"><summary><span><span class="pb-tool-pill">Reply</span>View Claude Code turn summary</span></summary><pre class="pb-code"><code>${esc(t.result_preview)}</code></pre></details>`);
+      }
+      html.push('</div></div>');
+    }
+    html.push('</div>');
+    return html.join('');
+  }
+
+  function renderDiffTab(data: any) {
+    return `
+      <div class="pb-diff-grid">
+        <div>
+          <div class="pb-diff-title">JAZ Console — git diff (src/click + tests)</div>
+          <pre class="pb-code"><code>${esc(data.jaz.git_diff || '(no diff)')}</code></pre>
+        </div>
+        <div>
+          <div class="pb-diff-title">Claude Code — git diff (src/click + tests)</div>
+          <pre class="pb-code"><code>${esc(data.claude.git_diff || '(no diff)')}</code></pre>
+        </div>
+      </div>
+    `;
+  }
+
+  document.querySelectorAll<HTMLDetailsElement>('[data-prov-drawer]').forEach((drawer) => {
+    let loaded = false;
+    const body = drawer.querySelector<HTMLElement>('[data-prov-body]')!;
+    const url = drawer.dataset.jsonUrl!;
+
+    drawer.addEventListener('toggle', async () => {
+      if (!drawer.open || loaded) return;
+      loaded = true;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const hasDiff = Boolean(data.jaz?.git_diff || data.claude?.git_diff);
+
+        body.innerHTML = `
+          <div class="pb-top">
+            <div class="pb-tabs" role="tablist">
+              <button type="button" class="pb-tab is-active" data-pt="jaz">JAZ Console (${data.jaz.total_calls} steps)</button>
+              <button type="button" class="pb-tab" data-pt="claude">Claude Code (${data.claude.turns.reduce((a: number, t: any) => a + t.tools.length, 0)} tool calls)</button>
+              ${hasDiff ? '<button type="button" class="pb-tab" data-pt="diff">Side-by-side git diff</button>' : ''}
+            </div>
+            <a class="pb-raw" href="${esc(url)}" target="_blank" rel="noopener">Raw JSON ↗</a>
+          </div>
+          <div data-pt-pane="jaz">${renderJazTab(data)}</div>
+          <div data-pt-pane="claude" hidden>${renderClaudeTab(data)}</div>
+          ${hasDiff ? `<div data-pt-pane="diff" hidden>${renderDiffTab(data)}</div>` : ''}
+        `;
+
+        const tabs = body.querySelectorAll<HTMLButtonElement>('[data-pt]');
+        const panes = body.querySelectorAll<HTMLElement>('[data-pt-pane]');
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.pt;
+            tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+            panes.forEach((p) => {
+              p.hidden = p.dataset.ptPane !== target;
+            });
+          });
+        });
+      } catch (err: any) {
+        loaded = false;
+        body.innerHTML = `<div class="prov-loading mono">Could not load provenance log: ${esc(err?.message || String(err))}</div>`;
+      }
+    });
+  });
+</script>

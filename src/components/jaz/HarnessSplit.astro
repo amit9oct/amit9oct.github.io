@@ -1,0 +1,333 @@
+---
+// Interactive comparison between a monolithic closed vendor CLI
+// and an open, model-agnostic JAZ console harness.
+---
+
+<figure class="harness-split" data-harness-split data-view="open">
+  <div class="hs-head">
+    <span class="label">Trusted surface comparison</span>
+    <div class="hs-toggle" role="tablist" aria-label="Compare harness architectures">
+      <button type="button" role="tab" aria-selected="false" data-target="closed">
+        Closed vendor CLI
+      </button>
+      <button type="button" role="tab" aria-selected="true" data-target="open">
+        Open JAZ console
+      </button>
+    </div>
+  </div>
+
+  <div class="hs-stage">
+    <!-- Closed view -->
+    <div class="hs-panel" data-panel="closed" hidden>
+      <div class="hs-grid">
+        <div class="hs-box hs-box-warn">
+          <div class="hs-box-label">On your machine (opaque binary)</div>
+          <div class="hs-box-title">Vendor-bundled harness</div>
+          <ul class="hs-list">
+            <li>Full shell, filesystem, and env access</li>
+            <li>Closed-source updates pushed unilaterally</li>
+            <li>Hidden device telemetry / fingerprinting risk</li>
+            <li>Prompt &amp; context packaging hidden from you</li>
+          </ul>
+        </div>
+        <div class="hs-arrow" aria-hidden="true">
+          <span class="hs-arrow-line"></span>
+          <span class="hs-arrow-tag">locked</span>
+        </div>
+        <div class="hs-box hs-box-muted">
+          <div class="hs-box-label">Remote backend</div>
+          <div class="hs-box-title">One vendor’s models</div>
+          <p class="hs-small">
+            Switch providers and you abandon your CLI, keybindings, habits, and scripts all at once.
+          </p>
+        </div>
+      </div>
+      <p class="hs-footnote">
+        When the harness and model are welded together, you trust a black box with local privileges—and have no clean exit.
+      </p>
+    </div>
+
+    <!-- Open view -->
+    <div class="hs-panel" data-panel="open">
+      <div class="hs-grid">
+        <div class="hs-box hs-box-accent">
+          <div class="hs-box-label">On your machine (open &amp; readable)</div>
+          <div class="hs-box-title">JAZ Console (<code>$ jaz</code>)</div>
+          <ul class="hs-list">
+            <li>Small open-source Python REPL + <code>jaz.invoke</code></li>
+            <li>Audit exact model inputs with <code>?var</code></li>
+            <li>Inspect every executed step (<code>In [0]</code> / <code>Out[0]</code>)</li>
+            <li>Drop into pure Python anytime via <code>!</code></li>
+          </ul>
+        </div>
+        <div class="hs-arrow" aria-hidden="true">
+          <span class="hs-arrow-line hs-arrow-open"></span>
+          <span class="hs-arrow-tag">BaseLLM</span>
+        </div>
+        <div class="hs-box hs-box-providers">
+          <div class="hs-box-label">Swappable backend (click to test)</div>
+          <div class="hs-chips" role="group" aria-label="Model backends">
+            <button type="button" class="hs-chip is-active" data-backend="openai/gpt-5.4-mini">OpenAI</button>
+            <button type="button" class="hs-chip" data-backend="gemini/gemini-3-flash-preview">Gemini</button>
+            <button type="button" class="hs-chip" data-backend="anthropic/claude-sonnet-4-6">Anthropic</button>
+            <button type="button" class="hs-chip" data-backend="sglang/qwen3-coder-30b">Open weights</button>
+          </div>
+          <div class="hs-cmd">
+            <code>$ jaz --model <span data-backend-out>openai/gpt-5.4-mini</span></code>
+          </div>
+        </div>
+      </div>
+      <p class="hs-footnote">
+        Own the cockpit; rent the engine. Swap vendors—or go fully local—with one flag while your session model stays unchanged.
+      </p>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .harness-split {
+    margin: 2rem 0;
+    padding: 1.1rem 1.2rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  .hs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .hs-toggle {
+    display: inline-flex;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .hs-toggle button {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  .hs-toggle button[aria-selected='true'] {
+    background: var(--paper-raised);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  }
+  .hs-panel {
+    animation: hsFade 0.22s ease;
+  }
+  .hs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+  .hs-box {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.85rem 0.95rem;
+    background: var(--paper);
+  }
+  .hs-box-accent {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+    background: color-mix(in srgb, var(--accent-wash) 45%, var(--paper));
+  }
+  .hs-box-warn {
+    border-color: color-mix(in srgb, var(--gold) 50%, var(--rule));
+    background: color-mix(in srgb, var(--gold-wash) 55%, var(--paper));
+  }
+  .hs-box-muted {
+    background: var(--code-bg);
+  }
+  .hs-box-label {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+  .hs-box-title {
+    font-weight: 600;
+    font-size: 0.98rem;
+    margin-bottom: 0.5rem;
+    color: var(--ink);
+  }
+  .hs-list {
+    margin: 0;
+    padding-left: 1.05rem;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+  .hs-list li + li {
+    margin-top: 0.28rem;
+  }
+  .hs-small {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+  .hs-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 3.4rem;
+  }
+  .hs-arrow-line {
+    width: 100%;
+    height: 2px;
+    background: var(--rule);
+    position: relative;
+  }
+  .hs-arrow-line::after {
+    content: '→';
+    position: absolute;
+    right: -0.25rem;
+    top: 50%;
+    transform: translateY(-54%);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .hs-arrow-open {
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+  }
+  .hs-arrow-open::after {
+    color: var(--gold);
+  }
+  .hs-arrow-tag {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    color: var(--muted);
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0.08rem 0.42rem;
+  }
+  .hs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.45rem 0 0.7rem;
+  }
+  .hs-chip {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.24rem 0.55rem;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .hs-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .hs-chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .hs-cmd {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0.4rem 0.55rem;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .hs-cmd code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    color: var(--ink);
+  }
+  .hs-cmd [data-backend-out] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .hs-footnote {
+    margin: 0.85rem 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  @keyframes hsFade {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @media (max-width: 640px) {
+    .hs-grid {
+      grid-template-columns: 1fr;
+    }
+    .hs-arrow {
+      flex-direction: row;
+      min-width: 0;
+      padding: 0.15rem 0;
+    }
+    .hs-arrow-line {
+      width: 2rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hs-panel {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-harness-split]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-panel]');
+    const chips = root.querySelectorAll<HTMLButtonElement>('[data-backend]');
+    const out = root.querySelector<HTMLElement>('[data-backend-out]');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.target;
+        tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== target;
+        });
+      });
+    });
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        chips.forEach((c) => c.classList.toggle('is-active', c === chip));
+        if (out && chip.dataset.backend) {
+          out.textContent = chip.dataset.backend;
+        }
+      });
+    });
+  });
+</script>

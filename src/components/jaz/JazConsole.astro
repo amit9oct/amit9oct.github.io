@@ -1,0 +1,905 @@
+---
+import { JAZ_PROVIDERS, JAZ_SESSION_STEPS } from '../../data/jaz-session';
+
+const payload = JSON.stringify({
+  providers: JAZ_PROVIDERS,
+  steps: JAZ_SESSION_STEPS,
+});
+---
+
+<figure class="jaz-sim" data-jaz-sim>
+  <!-- Terminal chrome + Provider Switcher -->
+  <div class="js-chrome">
+    <div class="js-chrome-left">
+      <span class="js-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="js-title mono">$ jaz</span>
+      <span class="js-mode-pill mono" data-mode-pill>Python · >>></span>
+    </div>
+    <div class="js-controls">
+      <button type="button" class="js-btn" data-prev aria-label="Previous step">←</button>
+      <button type="button" class="js-btn js-btn-primary" data-play>Play</button>
+      <button type="button" class="js-btn" data-next aria-label="Next step">Step →</button>
+      <button type="button" class="js-btn" data-reset aria-label="Reset session">Reset</button>
+    </div>
+  </div>
+
+  <!-- Model backend switcher bar -->
+  <div class="js-provider-bar">
+    <span class="js-provider-label mono">Backend:</span>
+    <div class="js-providers" role="group" aria-label="Switch model backend">
+      {
+        JAZ_PROVIDERS.map((p, i) => (
+          <button
+            type="button"
+            class={`js-prov ${i === 0 ? 'is-active' : ''}`}
+            data-prov-id={p.id}
+          >
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+    <span class="js-provider-meta mono" data-prov-meta>{JAZ_PROVIDERS[0].model}</span>
+  </div>
+
+  <!-- Step progress + caption -->
+  <div class="js-caption-bar">
+    <span class="js-step-count mono" data-step-count>Step 1 / {JAZ_SESSION_STEPS.length}</span>
+    <span class="js-caption" data-caption>{JAZ_SESSION_STEPS[0].caption}</span>
+  </div>
+
+  <!-- Terminal transcript viewport -->
+  <div class="js-terminal" data-terminal role="log" aria-live="polite">
+    <div class="js-banner mono" data-banner>
+      $ jaz --model <span data-banner-model>{JAZ_PROVIDERS[0].model}</span>
+      <span class="js-banner-sub"> · open-source Python REPL harness · /vars · ?var · ! to flip modes</span>
+    </div>
+    <div class="js-entries" data-entries></div>
+  </div>
+
+  <!-- Synced Live /vars & ?var Inspector Drawer -->
+  <div class="js-vars">
+    <div class="js-vars-head">
+      <span class="label">Live session memory (<code>/vars</code>)</span>
+      <span class="js-vars-hint mono">click any variable to inspect <code>?var</code> vs Python <code>repr</code></span>
+    </div>
+    <div class="js-var-pills" data-var-pills></div>
+    <div class="js-inspector" data-inspector hidden>
+      <div class="js-inspector-head">
+        <span class="mono" data-insp-title></span>
+        <div class="js-insp-tabs">
+          <button type="button" class="is-active" data-insp-mode="agent">What the model sees (?var)</button>
+          <button type="button" data-insp-mode="python">In Python memory (repr)</button>
+        </div>
+      </div>
+      <pre class="js-insp-body"><code data-insp-body></code></pre>
+    </div>
+  </div>
+
+  <script type="application/json" data-jaz-payload set:html={payload}></script>
+</figure>
+
+<style>
+  .jaz-sim {
+    --jaz-berry: #b6397a;
+    --jaz-berry-soft: rgba(182, 57, 122, 0.09);
+    --jaz-teal: #105c66;
+    --jaz-teal-soft: rgba(16, 92, 102, 0.09);
+    --jaz-cell: #ffffff;
+    --jaz-raised: #f4efeb;
+    --jaz-ink: #17131b;
+    --jaz-grey: #6e6872;
+    margin: 2rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--jaz-cell);
+    overflow: hidden;
+  }
+  :global(:root[data-theme='dark']) .jaz-sim {
+    --jaz-berry: #ff80c1;
+    --jaz-berry-soft: rgba(255, 128, 193, 0.14);
+    --jaz-teal: #36bcc6;
+    --jaz-teal-soft: rgba(54, 188, 198, 0.14);
+    --jaz-cell: #1a161f;
+    --jaz-raised: #211c27;
+    --jaz-ink: #f1ecf3;
+    --jaz-grey: #cabfd4;
+  }
+
+  .js-chrome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--rule);
+  }
+  .js-chrome-left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .js-dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .js-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--rule);
+    display: block;
+  }
+  .js-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .js-mode-pill {
+    font-size: 0.68rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .js-mode-pill[data-mode='agent'] {
+    background: var(--jaz-berry-soft);
+    border-color: color-mix(in srgb, var(--jaz-berry) 45%, var(--rule));
+    color: var(--jaz-berry);
+  }
+  .js-mode-pill[data-mode='python'] {
+    background: var(--jaz-teal-soft);
+    border-color: color-mix(in srgb, var(--jaz-teal) 45%, var(--rule));
+    color: var(--jaz-teal);
+  }
+  .js-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .js-btn {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 0.28rem 0.62rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .js-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .js-btn:disabled {
+    opacity: 0.42;
+    cursor: default;
+  }
+  .js-btn-primary {
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal);
+    color: var(--jaz-cell);
+    font-weight: 600;
+  }
+  .js-btn-primary:hover:not(:disabled) {
+    opacity: 0.9;
+    border-color: var(--jaz-teal);
+    color: var(--jaz-cell);
+  }
+
+  .js-provider-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .js-provider-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .js-providers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .js-prov {
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    padding: 0.18rem 0.52rem;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .js-prov:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .js-prov.is-active {
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .js-provider-meta {
+    margin-left: auto;
+    font-size: 0.69rem;
+    color: var(--muted);
+  }
+
+  .js-caption-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--jaz-raised);
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .js-step-count {
+    font-size: 0.7rem;
+    color: var(--jaz-teal);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .js-caption {
+    color: var(--ink-soft);
+  }
+
+  .js-terminal {
+    padding: 0.85rem 0.95rem 1rem;
+    background: var(--jaz-cell);
+    color: var(--jaz-ink);
+    font-family: var(--mono);
+    font-size: 0.79rem;
+    line-height: 1.55;
+    min-height: 16rem;
+    max-height: 27rem;
+    overflow-y: auto;
+  }
+  .js-banner {
+    font-size: 0.73rem;
+    color: var(--jaz-grey);
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.7rem;
+    border-bottom: 1px dashed var(--rule);
+    word-break: break-word;
+  }
+  .js-banner [data-banner-model] {
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .js-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .js-entries :global(.je-turn) {
+    animation: jeIn 0.2s ease;
+  }
+  .js-entries :global(.je-switch-note) {
+    font-size: 0.7rem;
+    color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    border-left: 2px solid var(--jaz-teal);
+    padding: 0.22rem 0.55rem;
+    border-radius: 0 4px 4px 0;
+    margin-bottom: 0.35rem;
+  }
+  .js-entries :global(.je-cmd) {
+    display: flex;
+    gap: 0.45rem;
+    align-items: baseline;
+    word-break: break-word;
+  }
+  .js-entries :global(.je-sym) {
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .js-entries :global(.je-sym-agent) {
+    color: var(--jaz-berry);
+  }
+  .js-entries :global(.je-sym-python) {
+    color: var(--jaz-teal);
+  }
+  .js-entries :global(.je-sym-meta) {
+    color: var(--jaz-teal);
+  }
+  .js-entries :global(.je-text-agent) {
+    color: var(--jaz-berry);
+    font-weight: 500;
+  }
+  .js-entries :global(.je-text-python) {
+    color: var(--jaz-teal);
+    font-weight: 500;
+  }
+  .js-entries :global(.je-text-meta) {
+    color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .js-entries :global(.je-cursor) {
+    display: inline-block;
+    width: 0.5em;
+    height: 1.05em;
+    background: var(--jaz-berry);
+    vertical-align: -0.15em;
+    margin-left: 2px;
+    animation: jeBlink 0.9s steps(1) infinite;
+  }
+  .js-entries :global(.je-model-tag) {
+    font-size: 0.66rem;
+    color: var(--jaz-grey);
+    margin: 0.15rem 0 0.25rem 1.35rem;
+  }
+  .js-entries :global(.je-trace) {
+    margin: 0.35rem 0 0.35rem 1.35rem;
+    border: 1px solid var(--rule);
+    border-left: 2px solid var(--jaz-teal);
+    border-radius: 5px;
+    background: var(--jaz-raised);
+    overflow: hidden;
+  }
+  .js-entries :global(.je-trace summary) {
+    cursor: pointer;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.71rem;
+    color: var(--jaz-teal);
+    user-select: none;
+  }
+  .js-entries :global(.je-trace summary:hover) {
+    color: var(--jaz-berry);
+  }
+  .js-entries :global(.je-trace-body) {
+    border-top: 1px solid var(--rule);
+    padding: 0.45rem 0.6rem;
+    background: var(--jaz-cell);
+    font-size: 0.73rem;
+  }
+  .js-entries :global(.je-trace-in) {
+    color: var(--jaz-teal);
+    white-space: pre-wrap;
+    margin: 0 0 0.3rem;
+  }
+  .js-entries :global(.je-trace-out) {
+    color: var(--jaz-grey);
+    white-space: pre-wrap;
+    margin: 0;
+    padding-left: 0.6rem;
+    border-left: 2px solid var(--rule);
+  }
+  .js-entries :global(.je-out) {
+    margin: 0.25rem 0 0 1.35rem;
+    color: var(--jaz-ink);
+    white-space: pre-wrap;
+    font-size: 0.75rem;
+  }
+  .js-entries :global(.je-chart) {
+    margin: 0.5rem 0 0.2rem 1.35rem;
+    padding: 0.6rem 0.7rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    max-width: 24rem;
+  }
+  .js-entries :global(.je-chart svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .js-vars {
+    padding: 0.8rem 0.95rem 0.95rem;
+    border-top: 1px solid var(--rule);
+    background: var(--paper-raised);
+  }
+  .js-vars-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.55rem;
+  }
+  .js-vars-hint {
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .js-var-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .js-var-pills :global(.jv-pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    padding: 0.26rem 0.6rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--code-bg);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .js-var-pills :global(.jv-pill:hover),
+  .js-var-pills :global(.jv-pill.is-selected) {
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+  }
+  .js-var-pills :global(.jv-pill.is-new) {
+    border-color: var(--jaz-berry);
+    background: var(--jaz-berry-soft);
+    animation: jvPulse 0.6s ease;
+  }
+  .js-var-pills :global(.jv-pill.is-used) {
+    border-color: color-mix(in srgb, var(--jaz-teal) 60%, var(--rule));
+  }
+  .js-var-pills :global(.jv-type) {
+    font-size: 0.66rem;
+    color: var(--muted);
+  }
+
+  .js-inspector {
+    margin-top: 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .js-inspector-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--rule);
+    font-size: 0.72rem;
+  }
+  .js-insp-tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+  .js-insp-tabs button {
+    font-family: var(--mono);
+    font-size: 0.67rem;
+    padding: 0.18rem 0.48rem;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .js-insp-tabs button.is-active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-wash);
+  }
+  .js-insp-body {
+    margin: 0 !important;
+    padding: 0.65rem 0.75rem !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    font-size: 0.74rem !important;
+    line-height: 1.48 !important;
+    color: var(--ink-soft);
+    overflow-x: auto;
+  }
+
+  @keyframes jeIn {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes jeBlink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes jvPulse {
+    0% {
+      transform: scale(0.96);
+    }
+    50% {
+      transform: scale(1.03);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @media (max-width: 600px) {
+    .js-provider-meta {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js-entries :global(.je-turn),
+    .js-entries :global(.je-cursor),
+    .js-var-pills :global(.jv-pill.is-new) {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  interface Provider {
+    id: string;
+    label: string;
+    model: string;
+    note: string;
+  }
+  interface VarSnap {
+    name: string;
+    type: string;
+    pyRepr: string;
+    agentView: string;
+    highlight?: 'new' | 'used';
+  }
+  interface TraceStep {
+    index: number;
+    code: string;
+    output: string;
+  }
+  interface SessionStep {
+    id: string;
+    mode: 'python' | 'agent' | 'meta';
+    promptSymbol: string;
+    input: string;
+    caption: string;
+    usesModel: boolean;
+    traces?: TraceStep[];
+    output?: string;
+    showChart?: boolean;
+    vars: VarSnap[];
+    inspectVar?: string;
+  }
+
+  const CHART_SVG = `
+    <svg viewBox="0 0 360 128" role="img" aria-label="Horizontal bar chart of mean penguin body mass by species: Gentoo 5076g highlighted, Chinstrap 3733g, Adelie 3701g">
+      <text x="0" y="14" fill="currentColor" font-size="10" font-family="var(--mono)" opacity="0.7">Mean body_mass_g by species</text>
+      <text x="0" y="42" fill="currentColor" font-size="10" font-family="var(--mono)">Gentoo</text>
+      <rect x="74" y="30" width="242" height="16" rx="3" fill="var(--jaz-berry)" />
+      <text x="322" y="42" fill="var(--jaz-berry)" font-size="10" font-family="var(--mono)" font-weight="600">5076g</text>
+
+      <text x="0" y="70" fill="currentColor" font-size="10" font-family="var(--mono)">Chinstrap</text>
+      <rect x="74" y="58" width="178" height="16" rx="3" fill="var(--jaz-teal)" opacity="0.85" />
+      <text x="258" y="70" fill="currentColor" font-size="10" font-family="var(--mono)" opacity="0.75">3733g</text>
+
+      <text x="0" y="98" fill="currentColor" font-size="10" font-family="var(--mono)">Adelie</text>
+      <rect x="74" y="86" width="176" height="16" rx="3" fill="var(--jaz-teal)" opacity="0.58" />
+      <text x="256" y="98" fill="currentColor" font-size="10" font-family="var(--mono)" opacity="0.75">3701g</text>
+
+      <line x1="74" y1="112" x2="345" y2="112" stroke="var(--rule)" stroke-width="1" />
+      <text x="74" y="124" fill="currentColor" font-size="9" font-family="var(--mono)" opacity="0.55">0g</text>
+      <text x="192" y="124" fill="currentColor" font-size="9" font-family="var(--mono)" opacity="0.55">2500g</text>
+      <text x="312" y="124" fill="currentColor" font-size="9" font-family="var(--mono)" opacity="0.55">5000g</text>
+    </svg>
+  `;
+
+  const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-jaz-sim]').forEach((root) => {
+    const raw = root.querySelector<HTMLScriptElement>('[data-jaz-payload]')?.textContent;
+    if (!raw) return;
+    const { providers, steps } = JSON.parse(raw) as {
+      providers: Provider[];
+      steps: SessionStep[];
+    };
+
+    const entriesEl = root.querySelector<HTMLElement>('[data-entries]')!;
+    const terminalEl = root.querySelector<HTMLElement>('[data-terminal]')!;
+    const modePill = root.querySelector<HTMLElement>('[data-mode-pill]')!;
+    const stepCountEl = root.querySelector<HTMLElement>('[data-step-count]')!;
+    const captionEl = root.querySelector<HTMLElement>('[data-caption]')!;
+    const bannerModelEl = root.querySelector<HTMLElement>('[data-banner-model]')!;
+    const provMetaEl = root.querySelector<HTMLElement>('[data-prov-meta]')!;
+    const varPillsEl = root.querySelector<HTMLElement>('[data-var-pills]')!;
+    const inspectorEl = root.querySelector<HTMLElement>('[data-inspector]')!;
+    const inspTitleEl = root.querySelector<HTMLElement>('[data-insp-title]')!;
+    const inspBodyEl = root.querySelector<HTMLElement>('[data-insp-body]')!;
+    const inspModeBtns = root.querySelectorAll<HTMLButtonElement>('[data-insp-mode]');
+    const provBtns = root.querySelectorAll<HTMLButtonElement>('[data-prov-id]');
+    const prevBtn = root.querySelector<HTMLButtonElement>('[data-prev]')!;
+    const nextBtn = root.querySelector<HTMLButtonElement>('[data-next]')!;
+    const playBtn = root.querySelector<HTMLButtonElement>('[data-play]')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+
+    let currentIndex = 0;
+    let activeProvider = providers[0];
+    let selectedVar: string | null = null;
+    let inspMode: 'agent' | 'python' = 'agent';
+    let playing = false;
+    let timer: number | null = null;
+    let typingTimer: number | null = null;
+    let stepModels: Record<string, string> = {};
+    let pendingSwitchNote: string | null = null;
+
+    function stopTimers() {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+      if (typingTimer !== null) {
+        window.clearTimeout(typingTimer);
+        typingTimer = null;
+      }
+    }
+
+    function setPlaying(p: boolean) {
+      playing = p;
+      playBtn.textContent = p ? 'Pause' : currentIndex >= steps.length - 1 ? 'Replay' : 'Play';
+    }
+
+    function buildTurnNode(step: SessionStep, animateTyping: boolean, switchNote: string | null) {
+      const wrap = document.createElement('div');
+      wrap.className = 'je-turn';
+
+      if (switchNote) {
+        const note = document.createElement('div');
+        note.className = 'je-switch-note';
+        note.textContent = switchNote;
+        wrap.appendChild(note);
+      }
+
+      const cmd = document.createElement('div');
+      cmd.className = 'je-cmd';
+      const sym = document.createElement('span');
+      sym.className = `je-sym je-sym-${step.mode}`;
+      sym.textContent = step.promptSymbol;
+      const text = document.createElement('span');
+      text.className = `je-text je-text-${step.mode}`;
+      cmd.append(sym, text);
+      wrap.appendChild(cmd);
+
+      const detailsContainer = document.createElement('div');
+      wrap.appendChild(detailsContainer);
+
+      const fillResults = () => {
+        if (step.usesModel) {
+          const modelUsed = stepModels[step.id] || activeProvider.model;
+          stepModels[step.id] = modelUsed;
+          const mt = document.createElement('div');
+          mt.className = 'je-model-tag';
+          mt.textContent = `via ${modelUsed} · jaz.invoke`;
+          detailsContainer.appendChild(mt);
+        }
+
+        if (step.traces && step.traces.length > 0) {
+          const det = document.createElement('details');
+          det.className = 'je-trace';
+          const sum = document.createElement('summary');
+          sum.textContent = `▸ Inspect agent Python execution (${step.traces.length} step${step.traces.length > 1 ? 's' : ''})`;
+          det.appendChild(sum);
+          const body = document.createElement('div');
+          body.className = 'je-trace-body';
+          step.traces.forEach((tr) => {
+            const pIn = document.createElement('pre');
+            pIn.className = 'je-trace-in';
+            pIn.textContent = `In [${tr.index}]: ${tr.code}`;
+            const pOut = document.createElement('pre');
+            pOut.className = 'je-trace-out';
+            pOut.textContent = `Out[${tr.index}]:\n${tr.output}`;
+            body.append(pIn, pOut);
+          });
+          det.appendChild(body);
+          detailsContainer.appendChild(det);
+        }
+
+        if (step.output) {
+          const out = document.createElement('pre');
+          out.className = 'je-out';
+          out.textContent = step.output;
+          detailsContainer.appendChild(out);
+        }
+
+        if (step.showChart) {
+          const chart = document.createElement('div');
+          chart.className = 'je-chart';
+          chart.innerHTML = CHART_SVG;
+          detailsContainer.appendChild(chart);
+        }
+
+        terminalEl.scrollTop = terminalEl.scrollHeight;
+      };
+
+      if (!animateTyping || prefersReduced()) {
+        text.textContent = step.input;
+        fillResults();
+      } else {
+        const cursor = document.createElement('span');
+        cursor.className = 'je-cursor';
+        cmd.appendChild(cursor);
+        let pos = 0;
+        const speed = Math.max(12, Math.min(24, Math.floor(650 / Math.max(step.input.length, 1))));
+        const tick = () => {
+          pos += 2;
+          text.textContent = step.input.slice(0, pos);
+          terminalEl.scrollTop = terminalEl.scrollHeight;
+          if (pos < step.input.length) {
+            typingTimer = window.setTimeout(tick, speed);
+          } else {
+            cursor.remove();
+            fillResults();
+          }
+        };
+        tick();
+      }
+
+      return wrap;
+    }
+
+    function renderInspector(vars: VarSnap[]) {
+      const target = vars.find((v) => v.name === selectedVar);
+      if (!target) {
+        inspectorEl.hidden = true;
+        return;
+      }
+      inspectorEl.hidden = false;
+      inspTitleEl.textContent = `${target.name}: ${target.type}`;
+      inspBodyEl.textContent = inspMode === 'agent' ? target.agentView : target.pyRepr;
+      inspModeBtns.forEach((b) =>
+        b.classList.toggle('is-active', b.dataset.inspMode === inspMode),
+      );
+    }
+
+    function renderVars(step: SessionStep) {
+      if (step.inspectVar) {
+        selectedVar = step.inspectVar;
+        inspMode = 'agent';
+      } else if (selectedVar && !step.vars.some((v) => v.name === selectedVar)) {
+        selectedVar = null;
+      }
+
+      varPillsEl.innerHTML = '';
+      step.vars.forEach((v) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jv-pill';
+        if (v.highlight === 'new') btn.classList.add('is-new');
+        else if (v.highlight === 'used') btn.classList.add('is-used');
+        if (selectedVar === v.name) btn.classList.add('is-selected');
+        btn.innerHTML = `<span>${v.name}</span><span class="jv-type">${v.type}</span>`;
+        btn.addEventListener('click', () => {
+          selectedVar = selectedVar === v.name ? null : v.name;
+          renderVars(steps[currentIndex]);
+        });
+        varPillsEl.appendChild(btn);
+      });
+
+      renderInspector(step.vars);
+    }
+
+    function updateChrome(step: SessionStep) {
+      stepCountEl.textContent = `Step ${currentIndex + 1} / ${steps.length}`;
+      captionEl.textContent = step.caption;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex >= steps.length - 1;
+      if (step.mode === 'python') {
+        modePill.textContent = 'Python · >>>';
+        modePill.dataset.mode = 'python';
+      } else {
+        modePill.textContent = 'Agent · >';
+        modePill.dataset.mode = 'agent';
+      }
+      if (!playing) {
+        playBtn.textContent = currentIndex >= steps.length - 1 ? 'Replay' : 'Play';
+      }
+    }
+
+    function renderUpTo(index: number, animateLast: boolean) {
+      stopTimers();
+      currentIndex = Math.max(0, Math.min(index, steps.length - 1));
+      entriesEl.innerHTML = '';
+      for (let i = 0; i <= currentIndex; i++) {
+        const isLast = i === currentIndex;
+        const note = isLast ? pendingSwitchNote : null;
+        if (isLast) pendingSwitchNote = null;
+        entriesEl.appendChild(buildTurnNode(steps[i], animateLast && isLast, note));
+      }
+      const step = steps[currentIndex];
+      updateChrome(step);
+      renderVars(step);
+      terminalEl.scrollTop = terminalEl.scrollHeight;
+    }
+
+    function scheduleNext() {
+      if (!playing) return;
+      if (currentIndex >= steps.length - 1) {
+        setPlaying(false);
+        return;
+      }
+      timer = window.setTimeout(() => {
+        renderUpTo(currentIndex + 1, true);
+        scheduleNext();
+      }, prefersReduced() ? 1600 : 2600);
+    }
+
+    prevBtn.addEventListener('click', () => {
+      setPlaying(false);
+      renderUpTo(currentIndex - 1, false);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      setPlaying(false);
+      renderUpTo(currentIndex + 1, true);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      setPlaying(false);
+      stepModels = {};
+      selectedVar = null;
+      pendingSwitchNote = null;
+      renderUpTo(0, false);
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (playing) {
+        stopTimers();
+        setPlaying(false);
+        return;
+      }
+      if (currentIndex >= steps.length - 1) {
+        stepModels = {};
+        renderUpTo(0, true);
+      }
+      setPlaying(true);
+      scheduleNext();
+    });
+
+    provBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const found = providers.find((p) => p.id === btn.dataset.provId);
+        if (!found || found.id === activeProvider.id) return;
+        activeProvider = found;
+        provBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        bannerModelEl.textContent = found.model;
+        provMetaEl.textContent = found.note;
+        pendingSwitchNote = `/model ${found.model}  — session variables preserved (${steps[currentIndex].vars.map((v) => v.name).join(', ')})`;
+        // Show immediate live confirmation inside the terminal without clearing state
+        const liveNote = document.createElement('div');
+        liveNote.className = 'je-switch-note';
+        liveNote.textContent = pendingSwitchNote;
+        entriesEl.appendChild(liveNote);
+        pendingSwitchNote = null;
+        terminalEl.scrollTop = terminalEl.scrollHeight;
+      });
+    });
+
+    inspModeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        inspMode = btn.dataset.inspMode === 'python' ? 'python' : 'agent';
+        renderInspector(steps[currentIndex].vars);
+      });
+    });
+
+    // Initial render at step 0
+    provMetaEl.textContent = activeProvider.note;
+    renderUpTo(0, false);
+  });
+</script>

@@ -1,0 +1,225 @@
+---
+interface Props {
+  url?: string;
+  devUrl?: string;
+}
+
+const {
+  url = 'https://jaz-demo.amitayusht.workers.dev/',
+  devUrl = 'http://localhost:8787/',
+} = Astro.props;
+const activeUrl = import.meta.env.DEV ? devUrl : url;
+---
+
+<figure class="jaz-live" data-jaz-live data-src={activeUrl}>
+  <div class="jl-bar">
+    <div class="jl-bar-left">
+      <span class="jl-dot" aria-hidden="true"></span>
+      <span class="jl-title mono">Live JAZ Console (WebAssembly · Pyodide)</span>
+    </div>
+    <div class="jl-bar-actions">
+      <button type="button" class="jl-btn" data-jl-unload hidden>Close</button>
+      <a class="jl-btn" href={activeUrl} target="_blank" rel="noopener">Open full tab ↗</a>
+    </div>
+  </div>
+
+  <!-- Click-to-load cover so readers don't pay the ~10 MB Pyodide download unless they opt in -->
+  <div class="jl-cover" data-jl-cover>
+    <p class="jl-cover-lead">
+      Run a real <code>$ jaz</code> Python session right in this page—powered by Pyodide in WebAssembly, with a live
+      <strong>Network Audit</strong> panel so you can verify every byte leaving your browser.
+    </p>
+    <ul class="jl-cover-list">
+      <li><strong>1-click OpenRouter OAuth</strong> (free open models, OpenAI, Gemini, Claude—no key copy-paste)</li>
+      <li><strong>OpenAI quick-connect</strong> (direct to <code>api.openai.com</code>, memory-only key)</li>
+      <li><strong>100% Local WebGPU (WebLLM)</strong> (<code>Qwen 2.5 Coder 3B</code> / <code>Llama 3.2 1B</code>, <code>$0.00</code>, zero inference network calls)</li>
+    </ul>
+    <p class="jl-warn">
+      <strong>Local model caveat:</strong> 1B–3B in-browser models are great for zero-cost privacy and trying the console glyphs, but they are significantly weaker than frontier cloud models and may loop or stumble on complex multi-step coding/analysis tasks. For harder prompts (like the live Snake or FRED workflows), use OpenRouter or OpenAI.
+    </p>
+    <div class="jl-cover-actions">
+      <button type="button" class="jl-launch" data-jl-launch>Launch live JAZ console</button>
+      <span class="jl-note mono">Downloads ~10 MB Pyodide runtime on first start</span>
+    </div>
+  </div>
+
+  <!-- Mount container for the embedded iframe -->
+  <div class="jl-frame-wrap" data-jl-wrap hidden></div>
+</figure>
+
+<style>
+  .jaz-live {
+    --jaz-berry: #b6397a;
+    --jaz-berry-soft: rgba(182, 57, 122, 0.1);
+    --jaz-teal: #105c66;
+    --jaz-teal-soft: rgba(16, 92, 102, 0.1);
+    margin: 2rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--paper-raised);
+    overflow: hidden;
+  }
+  :global(:root[data-theme='dark']) .jaz-live {
+    --jaz-berry: #ff80c1;
+    --jaz-berry-soft: rgba(255, 128, 193, 0.14);
+    --jaz-teal: #36bcc6;
+    --jaz-teal-soft: rgba(54, 188, 198, 0.14);
+  }
+  .jl-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--rule);
+  }
+  .jl-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .jl-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--jaz-berry);
+    box-shadow: 0 0 0 3px var(--jaz-berry-soft);
+    flex-shrink: 0;
+  }
+  .jl-title {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .jl-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .jl-btn {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.26rem 0.6rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .jl-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .jl-cover {
+    padding: 1.25rem 1.2rem 1.35rem;
+    background: var(--paper);
+  }
+  .jl-cover-lead {
+    margin: 0 0 0.75rem;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .jl-cover-list {
+    margin: 0 0 1.1rem;
+    padding-left: 1.15rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .jl-cover-list li + li {
+    margin-top: 0.3rem;
+  }
+  .jl-warn {
+    margin: 0 0 1.05rem;
+    padding: 0.6rem 0.8rem;
+    border-left: 3px solid var(--gold);
+    background: var(--gold-wash);
+    border-radius: 0 5px 5px 0;
+    font-size: 0.86rem;
+    line-height: 1.48;
+    color: var(--ink-soft);
+  }
+  .jl-warn strong {
+    color: var(--ink);
+  }
+  .jl-cover-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .jl-launch {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.5rem 0.95rem;
+    border-radius: 6px;
+    border: 1px solid var(--jaz-teal);
+    background: var(--jaz-teal);
+    color: #fff;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  :global(:root[data-theme='dark']) .jl-launch {
+    color: #1a161f;
+  }
+  .jl-launch:hover {
+    opacity: 0.9;
+  }
+  .jl-note {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .jl-frame-wrap {
+    background: #1a161f;
+  }
+  .jl-frame-wrap :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 640px;
+    border: 0;
+  }
+  @media (max-width: 600px) {
+    .jl-frame-wrap :global(iframe) {
+      height: 540px;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-jaz-live]').forEach((root) => {
+    const src = root.dataset.src;
+    const cover = root.querySelector<HTMLElement>('[data-jl-cover]')!;
+    const wrap = root.querySelector<HTMLElement>('[data-jl-wrap]')!;
+    const launchBtn = root.querySelector<HTMLButtonElement>('[data-jl-launch]')!;
+    const unloadBtn = root.querySelector<HTMLButtonElement>('[data-jl-unload]')!;
+
+    launchBtn.addEventListener('click', () => {
+      if (!src) return;
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = 'Live JAZ Console Sandbox';
+      iframe.allow = 'cross-origin-isolated';
+      iframe.loading = 'eager';
+      wrap.innerHTML = '';
+      wrap.appendChild(iframe);
+      cover.hidden = true;
+      wrap.hidden = false;
+      unloadBtn.hidden = false;
+    });
+
+    unloadBtn.addEventListener('click', () => {
+      wrap.innerHTML = '';
+      wrap.hidden = true;
+      cover.hidden = false;
+      unloadBtn.hidden = true;
+    });
+  });
+</script>

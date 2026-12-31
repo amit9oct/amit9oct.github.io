@@ -1,0 +1,339 @@
+---
+import frames from '../../data/snake-frames.json';
+const payload = JSON.stringify(frames);
+---
+
+<figure class="snake-box" data-snake-box>
+  <div class="sb-head">
+    <div class="sb-title-wrap">
+      <span class="label">Interactive replay · Scenario 3B (111 continuous frames)</span>
+      <span class="sb-phase mono" data-sb-phase>Phase 1 · Greedy AI, solid walls</span>
+    </div>
+    <div class="sb-controls">
+      <button type="button" class="sb-btn sb-btn-primary" data-sb-play>Play</button>
+      <button type="button" class="sb-btn" data-sb-jump="0">Step 0</button>
+      <button type="button" class="sb-btn" data-sb-jump="25">Step 25 · Portals</button>
+      <button type="button" class="sb-btn" data-sb-jump="60">Step 60 · Hazards+BFS</button>
+    </div>
+  </div>
+
+  <div class="sb-body">
+    <canvas class="sb-canvas" width="320" height="320" data-sb-canvas aria-label="16 by 16 Snake game replay canvas"></canvas>
+    <div class="sb-side">
+      <div class="sb-stats mono">
+        <div><span class="muted">Step</span> <strong data-sb-step>0 / 110</strong></div>
+        <div><span class="muted">Score</span> <strong data-sb-score>0</strong></div>
+        <div><span class="muted">Length</span> <strong data-sb-len>3</strong></div>
+      </div>
+
+      <div class="sb-milestones">
+        <div class="sb-ms" data-ms-phase="1">
+          <div class="mono sb-ms-tag">Steps 0–25 · Initial live object</div>
+          <p>Simple greedy Manhattan snake inside solid walls.</p>
+        </div>
+        <div class="sb-ms" data-ms-phase="2">
+          <div class="mono sb-ms-tag">Step 25 · Intervention #1 (in RAM)</div>
+          <p>Walls become <strong>wrap-around portals</strong> + <strong>+5 golden bonus apple</strong> spawned—no reset.</p>
+        </div>
+        <div class="sb-ms" data-ms-phase="3">
+          <div class="mono sb-ms-tag">Step 60 · Intervention #2 (in RAM)</div>
+          <p><strong>3 hazard walls</strong> dropped + policy hot-swapped to <strong>BFS tail-aware planner</strong>.</p>
+        </div>
+      </div>
+
+      <div class="sb-event mono" data-sb-event>Ready — click Play or jump to an intervention.</div>
+    </div>
+  </div>
+
+  <div class="sb-scrubber">
+    <input type="range" min="0" max="110" value="0" data-sb-range aria-label="Scrub Snake frame" />
+  </div>
+
+  <script type="application/json" data-snake-payload set:html={payload}></script>
+</figure>
+
+<style>
+  .snake-box {
+    margin: 1.75rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--paper-raised);
+    overflow: hidden;
+  }
+  .sb-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.7rem 0.9rem;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--rule);
+  }
+  .sb-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .sb-phase {
+    font-size: 0.72rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .sb-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .sb-btn {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 0.26rem 0.54rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--paper-raised);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .sb-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .sb-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--paper-raised);
+    font-weight: 600;
+  }
+  .sb-btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: var(--paper-raised);
+  }
+
+  .sb-body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    padding: 0.95rem;
+    align-items: start;
+  }
+  .sb-canvas {
+    width: 248px;
+    height: 248px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: #14171d;
+    display: block;
+  }
+  .sb-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+  .sb-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    font-size: 0.76rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 5px;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+  }
+  .sb-milestones {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .sb-ms {
+    padding: 0.42rem 0.6rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    opacity: 0.68;
+    transition: opacity 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  }
+  .sb-ms.is-active {
+    opacity: 1;
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-wash) 45%, var(--paper));
+  }
+  .sb-ms-tag {
+    font-size: 0.66rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .sb-ms p {
+    margin: 0.15rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.38;
+    color: var(--ink-soft);
+  }
+  .sb-event {
+    font-size: 0.7rem;
+    color: var(--gold);
+    min-height: 1.2em;
+  }
+  .sb-scrubber {
+    padding: 0 0.95rem 0.8rem;
+  }
+  .sb-scrubber input {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  @media (max-width: 620px) {
+    .sb-body {
+      grid-template-columns: 1fr;
+    }
+    .sb-canvas {
+      margin: 0 auto;
+    }
+  }
+</style>
+
+<script>
+  type CompactFrame = [
+    number, // step
+    number, // phase (1|2|3)
+    [number, number][], // body
+    [number, number] | null, // apple
+    [number, number] | null, // golden_apple
+    [number, number][], // walls
+    number, // score
+    string, // event
+  ];
+
+  const PHASE_LABELS: Record<number, string> = {
+    1: 'Phase 1 · Greedy AI, solid walls',
+    2: 'Phase 2 · Portal wrap walls + golden +5 apple',
+    3: 'Phase 3 · 3 hazard walls + BFS safe-tail AI',
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-snake-box]').forEach((root) => {
+    const raw = root.querySelector<HTMLScriptElement>('[data-snake-payload]')?.textContent;
+    if (!raw) return;
+    const frames = JSON.parse(raw) as CompactFrame[];
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-sb-canvas]')!;
+    const ctx = canvas.getContext('2d')!;
+    const playBtn = root.querySelector<HTMLButtonElement>('[data-sb-play]')!;
+    const range = root.querySelector<HTMLInputElement>('[data-sb-range]')!;
+    const phaseEl = root.querySelector<HTMLElement>('[data-sb-phase]')!;
+    const stepEl = root.querySelector<HTMLElement>('[data-sb-step]')!;
+    const scoreEl = root.querySelector<HTMLElement>('[data-sb-score]')!;
+    const lenEl = root.querySelector<HTMLElement>('[data-sb-len]')!;
+    const eventEl = root.querySelector<HTMLElement>('[data-sb-event]')!;
+    const msNodes = root.querySelectorAll<HTMLElement>('[data-ms-phase]');
+    const jumpBtns = root.querySelectorAll<HTMLButtonElement>('[data-sb-jump]');
+
+    const GRID = 16;
+    const CELL = canvas.width / GRID;
+    let idx = 0;
+    let timer: number | null = null;
+
+    function draw(i: number) {
+      idx = Math.max(0, Math.min(i, frames.length - 1));
+      const [step, phase, body, apple, golden, walls, score, ev] = frames[idx];
+
+      // Background
+      ctx.fillStyle = '#14171d';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Portal border glow in phase >= 2
+      if (phase >= 2) {
+        ctx.strokeStyle = '#5bb8ff';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+        ctx.setLineDash([]);
+      }
+
+      // Subtle grid
+      ctx.strokeStyle = '#202632';
+      ctx.lineWidth = 1;
+      for (let g = 1; g < GRID; g++) {
+        ctx.beginPath();
+        ctx.moveTo(g * CELL, 0);
+        ctx.lineTo(g * CELL, canvas.height);
+        ctx.moveTo(0, g * CELL);
+        ctx.lineTo(canvas.width, g * CELL);
+        ctx.stroke();
+      }
+
+      // Hazard walls
+      ctx.fillStyle = '#a864d8';
+      for (const [wx, wy] of walls) {
+        ctx.fillRect(wx * CELL + 2, wy * CELL + 2, CELL - 4, CELL - 4);
+      }
+
+      // Regular apple
+      if (apple) {
+        ctx.fillStyle = '#ef5b5b';
+        ctx.beginPath();
+        ctx.arc(apple[0] * CELL + CELL / 2, apple[1] * CELL + CELL / 2, CELL * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Golden bonus apple
+      if (golden) {
+        ctx.fillStyle = '#f2c14e';
+        ctx.beginPath();
+        ctx.arc(golden[0] * CELL + CELL / 2, golden[1] * CELL + CELL / 2, CELL * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Snake body
+      body.forEach(([sx, sy], bi) => {
+        ctx.fillStyle = bi === 0 ? '#7ce38b' : '#3ca862';
+        ctx.fillRect(sx * CELL + 2, sy * CELL + 2, CELL - 4, CELL - 4);
+      });
+
+      range.value = String(idx);
+      stepEl.textContent = `${step} / ${frames.length - 1}`;
+      scoreEl.textContent = String(score);
+      lenEl.textContent = String(body.length);
+      phaseEl.textContent = PHASE_LABELS[phase] || `Phase ${phase}`;
+      msNodes.forEach((n) => n.classList.toggle('is-active', Number(n.dataset.msPhase) === phase));
+      eventEl.textContent = ev ? `Event: ${ev}` : step === 25 ? 'Intervention #1: portals + golden apple active!' : step === 60 ? 'Intervention #2: hazards + BFS planner active!' : '';
+    }
+
+    function stop() {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      playBtn.textContent = idx >= frames.length - 1 ? 'Replay' : 'Play';
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (timer !== null) {
+        stop();
+        return;
+      }
+      if (idx >= frames.length - 1) draw(0);
+      playBtn.textContent = 'Pause';
+      timer = window.setInterval(() => {
+        if (idx >= frames.length - 1) {
+          stop();
+          return;
+        }
+        draw(idx + 1);
+      }, 115);
+    });
+
+    range.addEventListener('input', () => {
+      stop();
+      draw(Number(range.value));
+    });
+
+    jumpBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stop();
+        draw(Number(btn.dataset.sbJump || 0));
+      });
+    });
+
+    draw(0);
+  });
+</script>
