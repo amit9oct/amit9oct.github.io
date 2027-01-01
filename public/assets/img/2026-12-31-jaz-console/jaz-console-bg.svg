@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-label="JAZ console banner with pixel-art JAZ logo, strawberry icon, and interactive Python REPL prompt">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a161f" />
+      <stop offset="100%" stop-color="#211c27" />
+    </linearGradient>
+    <radialGradient id="tealGlow" cx="80%" cy="15%" r="55%">
+      <stop offset="0%" stop-color="#36bcc6" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#36bcc6" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="berryGlow" cx="18%" cy="22%" r="50%">
+      <stop offset="0%" stop-color="#ff80c1" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#ff80c1" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="960" height="540" rx="14" fill="url(#bgGrad)" />
+  <rect width="960" height="540" rx="14" fill="url(#tealGlow)" />
+  <rect width="960" height="540" rx="14" fill="url(#berryGlow)" />
+  <rect x="0.75" y="0.75" width="958.5" height="538.5" rx="13.5" fill="none" stroke="#362f42" stroke-width="1.5" />
+
+  <!-- Top terminal tab bar -->
+  <rect x="1" y="1" width="958" height="36" rx="13" fill="#211c27" />
+  <line x1="1" y1="37" x2="959" y2="37" stroke="#362f42" stroke-width="1" />
+  <text x="24" y="23" fill="#f1ecf3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">$ jaz</text>
+  <text x="80" y="23" fill="#cabfd4" opacity="0.65" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">interactive console · jaz-lang.ai</text>
+
+  <!-- Exact pixel-art JAZ + Strawberry SVG from jaz-lang.ai/#console -->
+  <g transform="translate(40, 56) scale(1.15)" shape-rendering="crispEdges">
+    <rect fill="#ff80c1" x="42" y="0" width="30" height="12"/>
+    <rect fill="#ff80c1" x="90" y="6" width="6" height="6"/>
+    <rect fill="#ff80c1" x="96" y="0" width="24" height="12"/>
+    <rect fill="#ff80c1" x="120" y="6" width="6" height="6"/>
+    <rect fill="#ff80c1" x="144" y="0" width="48" height="12"/>
+    <rect fill="#36bcc6" x="222" y="6" width="12" height="6"/>
+    <rect fill="#36bcc6" x="246" y="0" width="6" height="12"/>
+    <rect fill="#36bcc6" x="264" y="6" width="12" height="6"/>
+    <rect fill="#ff80c1" x="54" y="12" width="12" height="12"/>
+    <rect fill="#ff80c1" x="84" y="12" width="12" height="12"/>
+    <rect fill="#ff80c1" x="120" y="12" width="12" height="12"/>
+    <rect fill="#ff80c1" x="174" y="18" width="6" height="6"/>
+    <rect fill="#ff80c1" x="180" y="12" width="12" height="12"/>
+    <rect fill="#36bcc6" x="228" y="12" width="42" height="6"/>
+    <rect fill="#ff80c1" x="54" y="24" width="12" height="12"/>
+    <rect fill="#ff80c1" x="84" y="24" width="12" height="12"/>
+    <rect fill="#ff80c1" x="120" y="24" width="12" height="12"/>
+    <rect fill="#ff80c1" x="162" y="30" width="6" height="6"/>
+    <rect fill="#ff80c1" x="168" y="24" width="12" height="12"/>
+    <rect fill="#ff80c1" x="180" y="24" width="6" height="6"/>
+    <rect fill="#ff80c1" x="216" y="30" width="6" height="6"/>
+    <rect fill="#ff80c1" x="222" y="24" width="6" height="12"/>
+    <rect fill="#ff80c1" x="228" y="24" width="6" height="6"/>
+    <rect fill="#ff80c1" x="234" y="24" width="12" height="12"/>
+    <rect fill="#ff80c1" x="246" y="24" width="6" height="6"/>
+    <rect fill="#ff80c1" x="252" y="24" width="12" height="12"/>
+    <rect fill="#ff80c1" x="264" y="24" width="6" height="6"/>
+    <rect fill="#ff80c1" x="270" y="24" width="6" height="12"/>
+    <rect fill="#ff80c1" x="276" y="30" width="6" height="6"/>
+    <rect fill="#ff80c1" x="24" y="42" width="12" height="6"/>
+    <rect fill="#ff80c1" x="54" y="36" width="12" height="12"/>
+    <rect fill="#ff80c1" x="84" y="36" width="48" height="12"/>
+    <rect fill="#ff80c1" x="150" y="42" width="6" height="6"/>
+    <rect fill="#ff80c1" x="156" y="36" width="12" height="12"/>
+    <rect fill="#ff80c1" x="168" y="36" width="6" height="6"/>
+    <rect fill="#ff80c1" x="216" y="36" width="18" height="12"/>
+    <rect fill="#ff80c1" x="234" y="36" width="6" height="6"/>
+    <rect fill="#ff80c1" x="240" y="36" width="18" height="12"/>
+    <rect fill="#ff80c1" x="258" y="36" width="6" height="6"/>
+    <rect fill="#ff80c1" x="264" y="36" width="18" height="12"/>
+    <rect fill="#ff80c1" x="24" y="48" width="12" height="12"/>
+    <rect fill="#ff80c1" x="54" y="48" width="12" height="12"/>
+    <rect fill="#ff80c1" x="84" y="48" width="12" height="12"/>
+    <rect fill="#ff80c1" x="120" y="48" width="12" height="12"/>
+    <rect fill="#ff80c1" x="144" y="48" width="12" height="12"/>
+    <rect fill="#ff80c1" x="156" y="48" width="6" height="6"/>
+    <rect fill="#ff80c1" x="222" y="48" width="6" height="6"/>
+    <rect fill="#ff80c1" x="228" y="48" width="18" height="12"/>
+    <rect fill="#ff80c1" x="246" y="48" width="6" height="6"/>
+    <rect fill="#ff80c1" x="252" y="48" width="18" height="12"/>
+    <rect fill="#ff80c1" x="270" y="48" width="6" height="6"/>
+    <rect fill="#ff80c1" x="24" y="60" width="6" height="6"/>
+    <rect fill="#ff80c1" x="30" y="60" width="30" height="12"/>
+    <rect fill="#ff80c1" x="60" y="60" width="6" height="6"/>
+    <rect fill="#ff80c1" x="84" y="60" width="12" height="12"/>
+    <rect fill="#ff80c1" x="120" y="60" width="12" height="12"/>
+    <rect fill="#ff80c1" x="144" y="60" width="48" height="12"/>
+    <rect fill="#ff80c1" x="234" y="60" width="6" height="6"/>
+    <rect fill="#ff80c1" x="240" y="60" width="18" height="12"/>
+    <rect fill="#ff80c1" x="258" y="60" width="6" height="6"/>
+    <rect fill="#cabfd4" opacity="0.5" x="24" y="77.5" width="264" height="1"/>
+  </g>
+
+  <text x="68" y="176" fill="#36bcc6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">Now with 50% more recursion</text>
+
+  <!-- Teal-bordered JAZ console welcome card -->
+  <rect x="64" y="198" width="832" height="222" rx="8" fill="#1a161f" fill-opacity="0.7" stroke="#36bcc6" stroke-width="1.25" />
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+    <text x="84" y="226" fill="#f1ecf3" font-weight="600">Interactive jaz console — ask the agent, with a Python session behind it.</text>
+
+    <text x="102" y="264" fill="#ff80c1">what does jaz.invoke return?</text>
+    <text x="410" y="264" fill="#cabfd4">a line is a prompt for the agent</text>
+
+    <text x="102" y="288" fill="#ff80c1">summarize <tspan fill="#36bcc6">{doc}</tspan> in two lines</text>
+    <text x="410" y="288" fill="#cabfd4">{braces} show the agent a variable</text>
+
+    <text x="102" y="312" fill="#36bcc6">n: int <tspan fill="#ff80c1">&lt;- how long is </tspan>{doc}<tspan fill="#ff80c1">?</tspan></text>
+    <text x="410" y="312" fill="#cabfd4">capture a typed result</text>
+
+    <text x="102" y="336" fill="#36bcc6">?doc</text>
+    <text x="410" y="336" fill="#cabfd4">show what the agent sees for `doc`</text>
+
+    <text x="102" y="360" fill="#36bcc6">!</text>
+    <text x="410" y="360" fill="#cabfd4">Python mode: a line is Python (! returns)</text>
+
+    <text x="102" y="388" fill="#36bcc6">/vars</text>
+    <text x="410" y="388" fill="#cabfd4">list the session's variables</text>
+
+    <text x="84" y="410" fill="#cabfd4" opacity="0.7" font-size="12.5">Type /exit or Ctrl-D to quit.</text>
+  </g>
+
+  <!-- Sample session preview lines -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+    <rect x="64" y="438" width="4" height="24" fill="#ff80c1" />
+    <text x="78" y="455" fill="#ff80c1" font-weight="600">&gt; what is 2 + 2?</text>
+    <text x="78" y="478" fill="#cabfd4" opacity="0.65" font-size="12.5">┊ 1 step · 0.9s · In [0] return 2 + 2  ✓</text>
+    <rect x="64" y="492" width="4" height="24" fill="#36bcc6" />
+    <text x="78" y="509" fill="#36bcc6" font-weight="600">&gt;&gt;&gt; df = pd.read_csv("penguins.csv")</text>
+  </g>
+</svg>

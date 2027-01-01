@@ -3,11 +3,14 @@ title: "Own Your Harness, Rent the Model: Living Inside the JAZ Console"
 subtitle: Why an open-source, minimalist Python REPL harness beats a closed vendor CLI—tested head-to-head against Claude Code across four real domains, plus a live browser console you can try right now.
 date: 2026-12-31
 tags: [AI Agents, JAZ, Developer Tools, Open Source, Python]
+thumbnail: /assets/img/2026-12-31-jaz-console/jaz-console-thumb.png
+paper: https://arxiv.org/abs/2609.26891
 code: https://github.com/jaz-lang/jaz
 draft: true
 draftId: 800651cd-e169-4dd6-b3ba-3f76c10702a9
 ---
 
+import JazPageBackdrop from '../../components/jaz/JazPageBackdrop.astro';
 import HarnessSplit from '../../components/jaz/HarnessSplit.astro';
 import ConsoleGlyphs from '../../components/jaz/ConsoleGlyphs.astro';
 import JazConsole from '../../components/jaz/JazConsole.astro';
@@ -15,6 +18,8 @@ import JazLiveEmbed from '../../components/jaz/JazLiveEmbed.astro';
 import ExperimentBox from '../../components/jaz/ExperimentBox.astro';
 import SnakeReplay from '../../components/jaz/SnakeReplay.astro';
 import ProvenanceDrawer from '../../components/jaz/ProvenanceDrawer.astro';
+
+<JazPageBackdrop />
 
 Recent incidents around Anthropic's client ecosystem—from tightening rules around [third-party harnesses and OAuth subscriptions](https://docs.anthropic.com/en/docs/claude-code/legal-and-compliance) to the quiet rollout and subsequent [removal of an unannounced device-fingerprinting test in Claude Desktop](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude)—put a spotlight on something developers used to gloss over: **trusting the software sitting on your machine really matters.**
 
