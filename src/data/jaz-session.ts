@@ -37,34 +37,15 @@ export interface JazSessionStep {
   inspectVar?: string;
 }
 
+export const JAZ_DEFAULT_MODEL = 'openai/gpt-6.2-sol';
+
 export const JAZ_PROVIDERS: JazProvider[] = [
   {
     id: 'openai',
     label: 'OpenAI',
-    model: 'openai/gpt-5.4-mini',
+    model: JAZ_DEFAULT_MODEL,
     kind: 'proprietary',
-    note: 'Routed via LiteLLM · reads OPENAI_API_KEY',
-  },
-  {
-    id: 'gemini',
-    label: 'Gemini',
-    model: 'gemini/gemini-3-flash-preview',
-    kind: 'proprietary',
-    note: 'Routed via LiteLLM · reads GEMINI_API_KEY',
-  },
-  {
-    id: 'anthropic',
-    label: 'Anthropic',
-    model: 'anthropic/claude-sonnet-4-6',
-    kind: 'proprietary',
-    note: 'Routed via LiteLLM · reads ANTHROPIC_API_KEY',
-  },
-  {
-    id: 'open',
-    label: 'Open Weights',
-    model: 'sglang/qwen3-coder-30b',
-    kind: 'open',
-    note: 'Self-hosted via SGLangLLM or local Ollama · zero cloud vendor',
+    note: '',
   },
 ];
 

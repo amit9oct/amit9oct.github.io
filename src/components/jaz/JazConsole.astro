@@ -1,14 +1,14 @@
 ---
-import { JAZ_PROVIDERS, JAZ_SESSION_STEPS } from '../../data/jaz-session';
+import { JAZ_DEFAULT_MODEL, JAZ_SESSION_STEPS } from '../../data/jaz-session';
 
 const payload = JSON.stringify({
-  providers: JAZ_PROVIDERS,
+  model: JAZ_DEFAULT_MODEL,
   steps: JAZ_SESSION_STEPS,
 });
 ---
 
 <figure class="jaz-sim" data-jaz-sim>
-  <!-- Terminal chrome + Provider Switcher -->
+  <!-- Terminal chrome -->
   <div class="js-chrome">
     <div class="js-chrome-left">
       <span class="js-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -23,25 +23,6 @@ const payload = JSON.stringify({
     </div>
   </div>
 
-  <!-- Model backend switcher bar -->
-  <div class="js-provider-bar">
-    <span class="js-provider-label mono">Backend:</span>
-    <div class="js-providers" role="group" aria-label="Switch model backend">
-      {
-        JAZ_PROVIDERS.map((p, i) => (
-          <button
-            type="button"
-            class={`js-prov ${i === 0 ? 'is-active' : ''}`}
-            data-prov-id={p.id}
-          >
-            {p.label}
-          </button>
-        ))
-      }
-    </div>
-    <span class="js-provider-meta mono" data-prov-meta>{JAZ_PROVIDERS[0].model}</span>
-  </div>
-
   <!-- Step progress + caption -->
   <div class="js-caption-bar">
     <span class="js-step-count mono" data-step-count>Step 1 / {JAZ_SESSION_STEPS.length}</span>
@@ -51,7 +32,7 @@ const payload = JSON.stringify({
   <!-- Terminal transcript viewport -->
   <div class="js-terminal" data-terminal role="log" aria-live="polite">
     <div class="js-banner mono" data-banner>
-      $ jaz --model <span data-banner-model>{JAZ_PROVIDERS[0].model}</span>
+      $ jaz --model <span data-banner-model>{JAZ_DEFAULT_MODEL}</span>
       <span class="js-banner-sub"> · open-source Python REPL harness · /vars · ?var · ! to flip modes</span>
     </div>
     <div class="js-entries" data-entries></div>
@@ -607,8 +588,8 @@ const payload = JSON.stringify({
   document.querySelectorAll<HTMLElement>('[data-jaz-sim]').forEach((root) => {
     const raw = root.querySelector<HTMLScriptElement>('[data-jaz-payload]')?.textContent;
     if (!raw) return;
-    const { providers, steps } = JSON.parse(raw) as {
-      providers: Provider[];
+    const { model, steps } = JSON.parse(raw) as {
+      model: string;
       steps: SessionStep[];
     };
 
@@ -617,28 +598,22 @@ const payload = JSON.stringify({
     const modePill = root.querySelector<HTMLElement>('[data-mode-pill]')!;
     const stepCountEl = root.querySelector<HTMLElement>('[data-step-count]')!;
     const captionEl = root.querySelector<HTMLElement>('[data-caption]')!;
-    const bannerModelEl = root.querySelector<HTMLElement>('[data-banner-model]')!;
-    const provMetaEl = root.querySelector<HTMLElement>('[data-prov-meta]')!;
     const varPillsEl = root.querySelector<HTMLElement>('[data-var-pills]')!;
     const inspectorEl = root.querySelector<HTMLElement>('[data-inspector]')!;
     const inspTitleEl = root.querySelector<HTMLElement>('[data-insp-title]')!;
     const inspBodyEl = root.querySelector<HTMLElement>('[data-insp-body]')!;
     const inspModeBtns = root.querySelectorAll<HTMLButtonElement>('[data-insp-mode]');
-    const provBtns = root.querySelectorAll<HTMLButtonElement>('[data-prov-id]');
     const prevBtn = root.querySelector<HTMLButtonElement>('[data-prev]')!;
     const nextBtn = root.querySelector<HTMLButtonElement>('[data-next]')!;
     const playBtn = root.querySelector<HTMLButtonElement>('[data-play]')!;
     const resetBtn = root.querySelector<HTMLButtonElement>('[data-reset]')!;
 
     let currentIndex = 0;
-    let activeProvider = providers[0];
     let selectedVar: string | null = null;
     let inspMode: 'agent' | 'python' = 'agent';
     let playing = false;
     let timer: number | null = null;
     let typingTimer: number | null = null;
-    let stepModels: Record<string, string> = {};
-    let pendingSwitchNote: string | null = null;
 
     function stopTimers() {
       if (timer !== null) {
@@ -656,16 +631,9 @@ const payload = JSON.stringify({
       playBtn.textContent = p ? 'Pause' : currentIndex >= steps.length - 1 ? 'Replay' : 'Play';
     }
 
-    function buildTurnNode(step: SessionStep, animateTyping: boolean, switchNote: string | null) {
+    function buildTurnNode(step: SessionStep, animateTyping: boolean) {
       const wrap = document.createElement('div');
       wrap.className = 'je-turn';
-
-      if (switchNote) {
-        const note = document.createElement('div');
-        note.className = 'je-switch-note';
-        note.textContent = switchNote;
-        wrap.appendChild(note);
-      }
 
       const cmd = document.createElement('div');
       cmd.className = 'je-cmd';
@@ -682,11 +650,9 @@ const payload = JSON.stringify({
 
       const fillResults = () => {
         if (step.usesModel) {
-          const modelUsed = stepModels[step.id] || activeProvider.model;
-          stepModels[step.id] = modelUsed;
           const mt = document.createElement('div');
           mt.className = 'je-model-tag';
-          mt.textContent = `via ${modelUsed} · jaz.invoke`;
+          mt.textContent = `via ${model} · jaz.invoke`;
           detailsContainer.appendChild(mt);
         }
 
@@ -818,9 +784,7 @@ const payload = JSON.stringify({
       entriesEl.innerHTML = '';
       for (let i = 0; i <= currentIndex; i++) {
         const isLast = i === currentIndex;
-        const note = isLast ? pendingSwitchNote : null;
-        if (isLast) pendingSwitchNote = null;
-        entriesEl.appendChild(buildTurnNode(steps[i], animateLast && isLast, note));
+        entriesEl.appendChild(buildTurnNode(steps[i], animateLast && isLast));
       }
       const step = steps[currentIndex];
       updateChrome(step);
@@ -852,9 +816,7 @@ const payload = JSON.stringify({
 
     resetBtn.addEventListener('click', () => {
       setPlaying(false);
-      stepModels = {};
       selectedVar = null;
-      pendingSwitchNote = null;
       renderUpTo(0, false);
     });
 
@@ -865,30 +827,10 @@ const payload = JSON.stringify({
         return;
       }
       if (currentIndex >= steps.length - 1) {
-        stepModels = {};
         renderUpTo(0, true);
       }
       setPlaying(true);
       scheduleNext();
-    });
-
-    provBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const found = providers.find((p) => p.id === btn.dataset.provId);
-        if (!found || found.id === activeProvider.id) return;
-        activeProvider = found;
-        provBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-        bannerModelEl.textContent = found.model;
-        provMetaEl.textContent = found.note;
-        pendingSwitchNote = `/model ${found.model}  — session variables preserved (${steps[currentIndex].vars.map((v) => v.name).join(', ')})`;
-        // Show immediate live confirmation inside the terminal without clearing state
-        const liveNote = document.createElement('div');
-        liveNote.className = 'je-switch-note';
-        liveNote.textContent = pendingSwitchNote;
-        entriesEl.appendChild(liveNote);
-        pendingSwitchNote = null;
-        terminalEl.scrollTop = terminalEl.scrollHeight;
-      });
     });
 
     inspModeBtns.forEach((btn) => {
@@ -899,7 +841,6 @@ const payload = JSON.stringify({
     });
 
     // Initial render at step 0
-    provMetaEl.textContent = activeProvider.note;
     renderUpTo(0, false);
   });
 </script>

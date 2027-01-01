@@ -1,0 +1,394 @@
+---
+import BenchScorecard from './BenchScorecard.astro';
+import { BENCHMARK_SCENARIOS } from '../../data/jaz-benchmarks';
+
+const fmtTime = (s: number) => (s >= 120 ? `${(s / 60).toFixed(1)}m` : `${s.toFixed(1)}s`);
+const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
+
+const CARD_META: Record<string, { tag: string; pitch: string }> = {
+  '1b': {
+    tag: 'Finance',
+    pitch: '5 live FRED FX & equity series kept hot in RAM across 5 turns — zero temp scripts.',
+  },
+  '2': {
+    tag: 'GitHub PR',
+    pitch: 'Real regression fix + pytest pass on pallets/click 8.4.0 (#3449) — Claude Code’s home turf.',
+  },
+  '3a': {
+    tag: 'Simulation',
+    pitch: 'Live 64×64 Conway’s Game of Life mutated mid-run with a Gosper Glider Gun at gen 200.',
+  },
+  '3b': {
+    tag: 'Live Game',
+    pitch: 'Mid-game Snake rule changes (portals, golden apples, hazards + BFS) hot-patched in RAM.',
+  },
+};
+---
+
+<section class="exp-box" id="experiments" data-exp-box>
+  <div class="eb-top">
+    <div class="eb-top-left">
+      <span class="label">Experiment Showcase · 4 domains · N = 3 counterbalanced trials</span>
+      <p class="eb-sub">
+        Same model (<code>claude-sonnet-4-6</code>), same Anthropic API key, 24 full runs. Click any scenario below to expand the full story, visuals, and verbatim <code>N = 3</code> provenance logs.
+      </p>
+    </div>
+    <div class="eb-jump mono">
+      <a class="eb-jump-btn eb-jump-primary" href="#wanna-try-it-right-now">Try in browser ↓</a>
+      <a class="eb-jump-btn" href="#install-locally">Install ↓</a>
+    </div>
+  </div>
+
+  <div class="eb-scorecard-wrap">
+    <BenchScorecard />
+  </div>
+
+  <div class="eb-cards-head">
+    <span class="label">Expand a scenario for full story, charts/replays &amp; verbatim logs</span>
+    <div class="eb-bulk-btns">
+      <button type="button" class="eb-mini-btn mono" data-eb-expand-all>Expand all</button>
+      <button type="button" class="eb-mini-btn mono" data-eb-collapse-all>Collapse all</button>
+    </div>
+  </div>
+
+  <div class="eb-cards">
+    {
+      BENCHMARK_SCENARIOS.map((s) => {
+        const meta = CARD_META[s.id] ?? { tag: s.domain, pitch: s.takeaway };
+        return (
+          <details class="exp-card" id={`exp-${s.id}`} data-exp-card>
+            <summary class="ec-summary">
+              <div class="ec-main">
+                <div class="ec-title-row">
+                  <span class="ec-tag mono">{meta.tag}</span>
+                  <strong class="ec-title">{s.title}</strong>
+                </div>
+                <p class="ec-pitch">{meta.pitch}</p>
+              </div>
+              <div class="ec-right">
+                <div class="ec-pills mono">
+                  <span class="ec-pill-teal">{s.speedupText}</span>
+                  <span class="ec-pill-berry">{s.costRatioText}</span>
+                </div>
+                <span class="ec-stats mono">
+                  JAZ {fmtTime(s.jazWallMean)} ({fmtUsd(s.jazCostMean)}) vs CC {fmtTime(s.ccWallMean)} ({fmtUsd(s.ccCostMean)})
+                </span>
+                <span class="ec-toggle mono">story &amp; N=3 logs</span>
+              </div>
+            </summary>
+            <div class="ec-body">
+              {s.id === '1b' && <slot name="s1b" />}
+              {s.id === '2' && <slot name="s2" />}
+              {s.id === '3a' && <slot name="s3a" />}
+              {s.id === '3b' && <slot name="s3b" />}
+            </div>
+          </details>
+        );
+      })
+    }
+  </div>
+
+  <div class="eb-raw-bar mono">
+    <span class="eb-raw-lbl">Direct raw N = 3 JSON archives:</span>
+    <div class="eb-raw-links">
+      <a href="/data/jaz-provenance/1b.json" target="_blank" rel="noopener">1b · Yen Crash ↗</a>
+      <a href="/data/jaz-provenance/2.json" target="_blank" rel="noopener">2 · Click #3449 ↗</a>
+      <a href="/data/jaz-provenance/3a.json" target="_blank" rel="noopener">3a · Game of Life ↗</a>
+      <a href="/data/jaz-provenance/3b.json" target="_blank" rel="noopener">3b · Live Snake ↗</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .exp-box {
+    --jaz-berry: #b6397a;
+    --jaz-berry-soft: rgba(182, 57, 122, 0.09);
+    --jaz-teal: #105c66;
+    --jaz-teal-soft: rgba(16, 92, 102, 0.09);
+    margin: 2rem 0 2.4rem;
+    padding: 1.05rem;
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--jaz-teal);
+    border-radius: 10px;
+    background: var(--paper-raised);
+  }
+  :global(:root[data-theme='dark']) .exp-box {
+    --jaz-berry: #ff80c1;
+    --jaz-berry-soft: rgba(255, 128, 193, 0.14);
+    --jaz-teal: #36bcc6;
+    --jaz-teal-soft: rgba(54, 188, 198, 0.14);
+  }
+
+  .eb-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .eb-top-left {
+    max-width: 60ch;
+  }
+  .eb-sub {
+    margin: 0.3rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.48;
+    color: var(--ink-soft);
+  }
+  .eb-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  .eb-jump-btn {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .eb-jump-btn:hover {
+    border-color: var(--jaz-teal);
+    color: var(--jaz-teal);
+  }
+  .eb-jump-primary {
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+
+  .eb-scorecard-wrap :global(.bench-card) {
+    margin: 0.95rem 0 1.1rem;
+  }
+
+  .eb-cards-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.2rem 0 0.65rem;
+  }
+  .eb-bulk-btns {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .eb-mini-btn {
+    font-size: 0.68rem;
+    padding: 0.22rem 0.52rem;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .eb-mini-btn:hover {
+    border-color: var(--jaz-teal);
+    color: var(--jaz-teal);
+  }
+
+  .eb-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .exp-card {
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--paper);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+  .exp-card[open] {
+    border-color: var(--jaz-teal);
+  }
+
+  .ec-summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    padding: 0.78rem 0.9rem;
+    cursor: pointer;
+    list-style: none;
+    background: var(--code-bg);
+  }
+  .ec-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ec-summary:hover .ec-title {
+    color: var(--jaz-teal);
+  }
+
+  .ec-main {
+    min-width: 0;
+  }
+  .ec-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .ec-tag {
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.12rem 0.44rem;
+    border-radius: 4px;
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .ec-title {
+    font-size: 0.96rem;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .ec-pitch {
+    margin: 0.25rem 0 0;
+    font-size: 0.83rem;
+    line-height: 1.42;
+    color: var(--ink-soft);
+  }
+
+  .ec-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.26rem;
+    text-align: right;
+  }
+  .ec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    font-size: 0.68rem;
+  }
+  .ec-pill-teal {
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .ec-pill-berry {
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: var(--jaz-berry-soft);
+    color: var(--jaz-berry);
+    font-weight: 600;
+  }
+  .ec-stats {
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .ec-toggle {
+    font-size: 0.68rem;
+    color: var(--jaz-teal);
+    font-weight: 600;
+  }
+  .exp-card:not([open]) .ec-toggle::before {
+    content: '▸ Expand ';
+  }
+  .exp-card[open] .ec-toggle::before {
+    content: '▾ Hide ';
+  }
+
+  .ec-body {
+    padding: 0.95rem 1.05rem 1rem;
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .ec-body :global(p:first-child) {
+    margin-top: 0;
+  }
+  .ec-body :global(.prov-drawer) {
+    margin-bottom: 0.25rem;
+  }
+  .ec-body :global(img) {
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+  }
+
+  .eb-raw-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem 0.8rem;
+    margin-top: 0.85rem;
+    padding-top: 0.7rem;
+    border-top: 1px dashed var(--rule);
+    font-size: 0.71rem;
+  }
+  .eb-raw-lbl {
+    color: var(--muted);
+  }
+  .eb-raw-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 0.85rem;
+  }
+  .eb-raw-links a {
+    color: var(--jaz-teal);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .eb-raw-links a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 720px) {
+    .exp-box {
+      padding: 0.75rem;
+    }
+    .ec-summary {
+      grid-template-columns: 1fr;
+    }
+    .ec-right {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .ec-pills {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-exp-box]').forEach((box) => {
+    const cards = () => Array.from(box.querySelectorAll<HTMLDetailsElement>('[data-exp-card]'));
+    box.querySelector('[data-eb-expand-all]')?.addEventListener('click', () => {
+      cards().forEach((c) => {
+        c.open = true;
+      });
+    });
+    box.querySelector('[data-eb-collapse-all]')?.addEventListener('click', () => {
+      cards().forEach((c) => {
+        c.open = false;
+      });
+    });
+
+    // If the user visits a hash like #exp-3b, open that card automatically.
+    const openFromHash = () => {
+      const id = window.location.hash.replace(/^#/, '');
+      if (!id) return;
+      const target = box.querySelector<HTMLDetailsElement>(`#${CSS.escape(id)}`);
+      if (target && target.matches('[data-exp-card]')) {
+        target.open = true;
+      }
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+  });
+</script>

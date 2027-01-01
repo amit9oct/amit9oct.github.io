@@ -26,16 +26,16 @@ const activeUrl = import.meta.env.DEV ? devUrl : url;
   <!-- Click-to-load cover so readers don't pay the ~10 MB Pyodide download unless they opt in -->
   <div class="jl-cover" data-jl-cover>
     <p class="jl-cover-lead">
-      Run a real <code>$ jaz</code> Python session right in this page—powered by Pyodide in WebAssembly, with a live
-      <strong>Network Audit</strong> panel so you can verify every byte leaving your browser.
+      Run a real <code>$ jaz</code> Python session right in this page—powered by Pyodide in WebAssembly. Every line of Python executes locally on <em>your</em> device (even your phone) inside a browser sandbox with no access to your local files, and the <strong>Network</strong> tab logs every external request transparently.
     </p>
     <ul class="jl-cover-list">
-      <li><strong>1-click OpenRouter OAuth</strong> (free open models, OpenAI, Gemini, Claude—no key copy-paste)</li>
-      <li><strong>OpenAI quick-connect</strong> (direct to <code>api.openai.com</code>, memory-only key)</li>
+      <li><strong>1-click OpenRouter OAuth</strong> (free cloud models, GPT-6, Gemini, Claude—no key copy-paste)</li>
+      <li><strong>Direct API key / BYOK</strong> (OpenAI <code>gpt-6.3-astra</code> / <code>gpt-6.2-sol</code> / <code>gpt-6-luna</code>, Anthropic, or local Ollama/vLLM)</li>
       <li><strong>100% Local WebGPU (WebLLM)</strong> (<code>Qwen 2.5 Coder 3B</code> / <code>Llama 3.2 1B</code>, <code>$0.00</code>, zero inference network calls)</li>
+      <li><strong>Experimental CPU-only WASM fallback</strong> (<code>Qwen 2.5 Coder 0.5B</code>—no GPU needed, runs even in airplane mode once cached)</li>
     </ul>
     <p class="jl-warn">
-      <strong>Local model caveat:</strong> 1B–3B in-browser models are great for zero-cost privacy and trying the console glyphs, but they are significantly weaker than frontier cloud models and may loop or stumble on complex multi-step coding/analysis tasks. For harder prompts (like the live Snake or FRED workflows), use OpenRouter or OpenAI.
+      <strong>Accuracy warning on local/small models:</strong> Tiny quantized <code>0.5B–3B</code> browser models are <em>very weak</em> compared to frontier models and will frequently give wrong answers or stumble on multi-step coding tasks. Use them for zero-cost offline testing of the console mechanics, and connect OpenRouter or an API key for real work.
     </p>
     <div class="jl-cover-actions">
       <button type="button" class="jl-launch" data-jl-launch>Launch live JAZ console</button>

@@ -1,6 +1,6 @@
 ---
 title: "Own Your Harness, Rent the Model: Living Inside the JAZ Console"
-subtitle: Why an open-source, stateful Python REPL beats a closed vendor CLI—tested head-to-head against Claude Code across four real stories.
+subtitle: Why an open-source, minimalist Python REPL harness beats a closed vendor CLI—tested head-to-head against Claude Code across four real domains, plus a live browser console you can try right now.
 date: 2026-12-31
 tags: [AI Agents, JAZ, Developer Tools, Open Source, Python]
 code: https://github.com/jaz-lang/jaz
@@ -12,181 +12,112 @@ import HarnessSplit from '../../components/jaz/HarnessSplit.astro';
 import ConsoleGlyphs from '../../components/jaz/ConsoleGlyphs.astro';
 import JazConsole from '../../components/jaz/JazConsole.astro';
 import JazLiveEmbed from '../../components/jaz/JazLiveEmbed.astro';
-import BenchScorecard from '../../components/jaz/BenchScorecard.astro';
+import ExperimentBox from '../../components/jaz/ExperimentBox.astro';
 import SnakeReplay from '../../components/jaz/SnakeReplay.astro';
 import ProvenanceDrawer from '../../components/jaz/ProvenanceDrawer.astro';
 
-When you install a vendor's flagship coding agent on your laptop, you are making two separate bets at once.
+Recent incidents around Anthropic's client ecosystem—from tightening rules around [third-party harnesses and OAuth subscriptions](https://docs.anthropic.com/en/docs/claude-code/legal-and-compliance) to the quiet rollout and subsequent [removal of an unannounced device-fingerprinting test in Claude Desktop](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude)—put a spotlight on something developers used to gloss over: **trusting the software sitting on your machine really matters.**
 
-The first bet is on the **model**: that today's frontier weights are smart enough to debug a DataFrame, trace a failing test, or patch a library bug. That's a reasonable bet—and an easy one to change your mind about next month.
+This is not a new lesson. Back in his 1984 Turing Award lecture, [*Reflections on Trusting Trust*](https://dl.acm.org/doi/10.1145/358198.358210), Ken Thompson put it bluntly:
 
-The second bet is quieter, and much harder to unwind: you are betting on the **harness**. You are handing a closed-source client shell access, filesystem visibility, environment variables, and your daily muscle memory—all tied to a single company's terms, update cadence, and incentives.
+> *"To what extent should one trust a statement that a program is free of Trojan horses? Perhaps it is more important to trust the people who wrote the software."*
 
-Recent events made that second bet impossible to ignore. Between unilateral policy shifts on third-party clients and the discovery of an obfuscated device-fingerprinting module (*"Umber Finch"*) silently shipped inside Claude's desktop and CLI apps, developers got an uncomfortable reminder of what happens when your local cockpit belongs to someone else. To Anthropic's credit, the team apologized and pulled the module back. Good.
+As I wrote in an [earlier post on software verification](/blog/trust-an-unprovable-axiom), you can never eliminate trust completely from a computing stack—which is why *where* you place that trust matters so much. Thankfully, in the world of open source, Thompson's warning is something we can meaningfully address: you can read the harness running on your laptop, audit what leaves your network, and swap out vendors without rebuilding your workflow.
 
-**An apology fixes an incident. It doesn't fix the architecture that made the surprise possible.**
+In September 2026, we introduced [**JAZ**](https://jaz-lang.ai/) ([*Harness as a Language*, arXiv:2609.26891](https://arxiv.org/abs/2609.26891); [GitHub](https://github.com/jaz-lang/jaz))—a minimalist agent framework and harness description language built around a single Python primitive (`jaz.invoke`). Despite being minimalist, JAZ is expressive enough to power a full interactive agent cockpit: the [**JAZ Console**](https://jaz-lang.ai/#console) (`$ jaz`).
 
-In an [earlier post on software verification](/blog/trust-an-unprovable-axiom), I came back to Ken Thompson's *Reflections on Trusting Trust*: you can never eliminate trust from a computing stack, so the sane engineering move is to **shrink what you have to trust**—and keep the parts closest to your machine inspectable. If a model is just an HTTP endpoint (or weights on your own GPU), why on earth is the *harness* sitting on your machine closed-source and welded to one vendor?
+Because JAZ decouples the harness from the model, **you can bring whatever engine you want**—OpenAI/ChatGPT, Claude, Gemini, or self-hosted open weights. Anything works. The harness itself is completely open-source, small enough to actually read, and—unlike certain closed clients—**doesn't run surprise telemetry on your machine without asking you first.**
 
-That question led me to [JAZ](https://jaz-lang.ai/)—specifically its philosophy of [*Harness as a Language*](https://jaz-lang.ai/blog/harness-as-a-language/) and its interactive terminal, the **JAZ console** (`$ jaz`). What surprised me once I actually put it head-to-head against Claude Code on the **exact same Claude model** (`claude-sonnet-4-6`) wasn't just vendor freedom.
-
-**Keeping your agent inside a live Python session also made it 2.2× to 7.2× faster and 3.3× to 6.1× cheaper across three full counterbalanced replications.**
-
-## Decouple the Cockpit From the Engine
-
-Most agent stacks treat the harness like a sprawling application: custom tool schemas, opaque context managers, vendor-specific auth flows, and stateless shell subprocesses that die the second a command finishes. Switch from Anthropic to OpenAI, or from Gemini to a self-hosted open-weights model, and you end up switching *tools*—not just models.
-
-JAZ flips that design on its head. The harness is a tiny, open-source Python REPL built around one primitive: `jaz.invoke`. Everything else—inspecting files, transforming data, mutating live objects, spawning subagents—happens in plain Python inside one persistent session. And because JAZ routes models through a thin `BaseLLM` layer (backed by **LiteLLM** by default, plus native adapters like `SGLangLLM`), the exact same `$ jaz` session talks to **OpenAI**, **Google Gemini**, **Anthropic**, or **self-hosted open weights**.
-
-Toggle between the two architectures below—and try clicking between backends on the open side:
-
-<HarnessSplit />
-
-**Own the cockpit. Rent the engine.**
-
-## Meet the JAZ Console — And Try It Live
-
-Opening `$ jaz` feels less like launching an "AI app" and more like stepping into an IPython session that learned how to delegate. On top of ordinary Python, the console adds five small glyphs:
-
-<ConsoleGlyphs />
-
-Two of those glyphs quietly carry most of the magic:
-
-- **`name: type <- prompt`** turns an agent turn into a typed assignment—binding a real Python object (`DataFrame`, `str`, `int`, `Figure`) directly into session RAM instead of making you regex-parse markdown prose.
-- **`?var`** keeps the privacy boundary honest: before anything leaves your machine, `?df` prints the exact summary string the model will see. And `!` (`Esc`) flips you back into plain `>>>` Python—zero latency, zero tokens—whenever a one-liner is faster than prompting.
-
-Walk through a compact session below (click any `▸ Inspect agent Python execution` drawer, inspect `/vars` vs `?var`, and swap the **Backend** bar mid-session without losing a single variable):
+Here is what living inside `$ jaz` looks like (step through the replay below, inspect the `In [0]` Python traces, and click any variable under `/vars` to compare what the model sees via `?var` against Python memory):
 
 <JazConsole />
 
-### Try a Real `$ jaz` Session Right Here in Your Browser
+<ConsoleGlyphs />
 
-Don't take a scripted replay on faith. Click **Launch live JAZ console** below to spin up a real WebAssembly/Pyodide `$ jaz` session right inside this page—complete with:
+### One Minimalist Harness, Four Very Different Domains
 
-- **1-click OpenRouter OAuth** (free open models, OpenAI, Gemini, or Claude—no manual key copy-paste),
-- **OpenAI quick-connect** (direct from your browser to `api.openai.com`, memory-only key),
-- **100% local WebGPU models** via WebLLM (`Qwen 2.5 Coder 3B`, `Llama 3.2 1B`, `$0.00` cost),
-- **Live streaming collapsible Python steps** + per-call cost tracking, and
-- A **live Network Audit panel** proving in real time that local runs make **zero** external inference calls, and cloud runs talk *only* to the provider you chose.
+We wanted to see how well a single minimalist harness generalizes across totally different everyday tasks—**live financial data analysis**, **fixing a real bug in a public GitHub repository**, **running an interactive physics simulation**, and **making a quick game for fun**—and how it compares head-to-head against **Claude Code** (`claude --bare`) running on the **exact same model (`claude-sonnet-4-6`) and the exact same Anthropic API key**.
 
-:::note[Heads-up on local browser models]
-Running a 1B–3B model directly in WebGPU is a fun way to experience `$0.00`, zero-network execution—but small quantized weights are *far* weaker than frontier models and may stumble or loop on complex multi-step problems. For full-strength runs, connect OpenRouter (including `:free` cloud models) or OpenAI.
+Across **3 independent counterbalanced replications (`N = 3`, 24 full runs)**, JAZ Console won **12 out of 12 trials on both speed and cost**, averaging **3.8× faster (`11.0m` vs `42.3m`) and 4.1× cheaper (`$1.41` vs `$5.78` per 4-story sweep)** with zero overlapping ranges. That 4× token efficiency also changes the practical economics: consumer CLI subscriptions often look cheaper only because they are heavily subsidized behind rate limits and closed binaries—with JAZ, plain pay-as-you-go API keys (or open models) stay remarkably affordable *without* giving up control of your harness.
+
+Explore the full `N = 3` scorecard below, expand any of the four scenarios for the full story, charts, interactive replay, and verbatim logs, or jump straight to the [live browser console](#wanna-try-it-right-now) or [local install](#install-locally):
+
+<ExperimentBox>
+  <Fragment slot="s1b">
+    Picture a caffeinated macro analyst staring at two monitors as USD/JPY flirts with `161.8` again—triggering instant déjà vu of **August 5, 2024**, when the Bank of Japan's rate hike detonated the yen carry trade, snapping USD/JPY from `161.73` to `143.95`, dragging the Nikkei down **12.4% in a single session**, and sending the VIX past `38`.
+
+    We asked both harnesses to pull five live Federal Reserve (FRED) CSVs (`DEXJPUS`, `NIKKEI225`, `SP500`, `VIXCLS`, `DFF`), pinpoint the crash day and peak stress numbers, measure same-day vs next-day Tokyo→Wall Street spillover, and plot a clean 3-panel timeline. **Both got the exact same answers** (`2024-08-05`, `-12.4%` Nikkei, `+0.404` same-day correlation)—the gap came from what happened *between* questions:
+
+    - **JAZ Console (mean `81.1s` · `72.4–87.2s` · mean `$0.14` · `9` calls):** Pulled the five FRED series into `yen_df` on Turn 1, kept `yen_df` hot in Python RAM across Turns 2–4, returned a live Matplotlib `Figure` into `_`, and saved it via `!` plain Python (`_.savefig(...)`) in `<0.7s` and `$0.0000`. Zero scratch scripts touched disk.
+    - **Claude Code (mean `584.1s` / `9.7m` · `9.3–10.6m` · mean `$0.83` · `32` turns):** Because each bash command starts fresh, Claude Code built a mini project on disk (`fred_pipeline.py`, `fred_daily_2024.csv`, `carry_analysis.py`, `plot_carry_crash.py`) and spent 12–14 turns iterating on the chart.
+
+    ![Three-panel Matplotlib chart generated by JAZ Console showing USD/JPY, Nikkei 225, and VIX across June–October 2024 with August 5 crash annotated](/assets/img/2026-12-31-jaz-console/yen_carry_crash.png)
+
+    <ProvenanceDrawer scenarioId="1b" label="Story 1 · All 3 runs (Run 1 / Run 2 / Run 3), prompts, JAZ Python steps & Claude Code tool calls" />
+  </Fragment>
+
+  <Fragment slot="s2">
+    Fair pushback: *"DataFrames are JAZ's home turf—what about cloning a real GitHub repo, debugging a bug, and passing `pytest`?"*
+
+    We cloned `pallets/click` at the exact buggy `8.4.0` tag (`41f410fb`) for [issue #3449](https://github.com/pallets/click/issues/3449)—where calling `click.echo_via_pager()` inside `CliRunner` crashed with `ValueError: I/O operation on closed file`—and gave both harnesses three turns: reproduce and diagnose, write a minimal fix + regression test passing `pytest`, and audit sibling code paths.
+
+    **Both nailed the root cause 3/3 times** (`MaybeStripAnsi(io.TextIOWrapper)` closing a borrowed `sys.stdout.buffer` stream without calling `detach()`) and passed `pytest`. Even on Claude Code's home turf:
+
+    - **JAZ Console:** **mean `4.9m` (`274–325s`) · mean `$0.76` (`$0.72–$0.80`)**, writing a surgical patch + regression test.
+    - **Claude Code (`--bare`):** **mean `10.6m` (`563–692s`) · mean `$2.83` (`$2.60–$2.99`)** (**2.2× slower, 3.7× more expensive**), compounding heavy tool schemas and multi-step file-read ceremonies across ~79 turns.
+
+    <ProvenanceDrawer scenarioId="2" label="Story 2 · All 3 runs of Click 8.4.0 #3449 (JAZ steps, Claude tool calls & side-by-side git diffs)" />
+  </Fragment>
+
+  <Fragment slot="s3a">
+    Seed a `64×64` **Conway's Game of Life** universe with an **R-pentomino**, advance 200 generations, classify the surviving ecosystem (still lifes, blinkers, densest cluster), then **intervene mid-simulation**—drop a **Gosper Glider Gun** aimed at the surviving cluster *without resetting the board*—run 120 more steps, and render the 320-step GIF.
+
+    - **JAZ Console (mean `2.1m` · `99–145s` · mean `$0.23`):** Kept `sim` live in RAM across all 4 turns—mutating `sim.grid` in place at generation 200 and exporting a crisp `202 KB` GIF directly from `sim.history` with zero temp scripts.
+    - **Claude Code (mean `13.2m` · `586–897s`, hitting our 300s Turn-4 timeout in Run 1 · mean `$1.17`):** Had to build a disk-checkpoint pipeline (4 Python scripts + 5 `.npy` snapshots) just to keep state alive between turns.
+
+    ![Animated 320-generation Conway's Game of Life GIF rendered by JAZ Console showing R-pentomino chaos followed by a mid-simulation Gosper Glider Gun strike at generation 200](/assets/img/2026-12-31-jaz-console/life_replay.gif)
+
+    <ProvenanceDrawer scenarioId="3a" label="Story 3 · All 3 runs of Conway's Game of Life (JAZ steps & Claude Code tool calls)" />
+  </Fragment>
+
+  <Fragment slot="s3b">
+    Start a deterministic `16×16` **Snake** (`game`) with a greedy bot inside solid walls (Steps 0–25). Then change the physics **mid-game in plain English without resetting**: at **Step 25**, turn walls into **wrap-around portals** and spawn an expiring **`+5` golden apple**; at **Step 60**, drop **3 hazard walls** and hot-swap the AI to a **BFS tail-aware planner**.
+
+    - **JAZ Console (mean `2.7m` · `131–181s` · mean `$0.29`):** Hot-patched portals, golden apples, hazards, and BFS directly onto the live `game` object in RAM (**3.3× faster, 3.3× cheaper**).
+    - **Claude Code (mean `8.8m` · `431–711s` · mean `$0.95`):** Rewrote `snake_game.py` → `snake_game_v2.py` → `snake_game_v3.py` → `export_replay.py`, replaying from Step 0 every turn to simulate continuity.
+
+    <SnakeReplay />
+
+    <ProvenanceDrawer scenarioId="3b" label="Story 4 · All 3 runs of Live Snake (JAZ hot-patch steps & Claude Code v1→v2→v3 tool calls)" />
+  </Fragment>
+</ExperimentBox>
+
+---
+
+## Wanna Try It Right Now?
+
+Don't take a benchmark table on faith—you can spin up a real `$ jaz` session right here inside your browser (or open the [full-screen demo tab](https://jaz-demo.amitayusht.workers.dev/)).
+
+Got your favorite model API key? Prefer 1-click sign-in with free cloud models? Have a WebGPU sitting idle? **Have nothing but plain CPU and RAM?** We still got you covered:
+
+- **1-click OpenRouter OAuth:** Sign in with one click and pick `openrouter/free` (zero cost) or frontier GPT-6, Gemini, and Claude models—no manual key copy-paste.
+- **Direct API key / BYOK:** Connect directly to **OpenAI** (`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6-luna`, `gpt-5.4-mini`), **Anthropic**, or your own local **Ollama / vLLM** endpoint.
+- **In-browser WebGPU (`WebLLM`):** Download open weights (`Qwen 2.5 Coder 3B`, `Llama 3.2 1B`) straight into your GPU and run at `$0.00`.
+- **Experimental no-GPU CPU fallback (`@wllama/wllama`):** Runs `Qwen 2.5 Coder 0.5B` purely in CPU WebAssembly—works even on a thin laptop or your phone with zero GPU.
+
+:::note[Sandbox, privacy & local-model honesty]
+1. **Everything runs locally in a browser sandbox:** The console runs on **Pyodide WebAssembly** inside *your* device (even when you open it on your phone). Because it is sandboxed JavaScript/WASM, it **cannot read or touch your local filesystem**.
+2. **Full network transparency:** Open the **Network** tab on the right side of the console to watch every single external request live. Cloud backends talk *only* to the model provider you chose. With local models (WebGPU or CPU WASM), **nothing leaves your machine**—once the page and model weights finish loading, you can literally **turn on Airplane Mode** and keep running `$ jaz`.
+3. **Accuracy warning for tiny local models:** Quantized `0.5B–3B` browser models are *far* weaker than frontier models and **can give wrong answers, write buggy code, or fail on multi-step tasks**. Think of them as a fun `$0.00` offline way to play with the console glyphs (`>`, `x: list[int] <- first 10 primes`, `?x`, `!`), not a real measure of what JAZ can do with a frontier model.
 :::
 
 <JazLiveEmbed url="https://jaz-demo.amitayusht.workers.dev/" />
 
-## Same Model, Different Harness: Four Stories Head-to-Head
-
-Vendor freedom is already reason enough to care about an open harness. But I wanted to know what happens to **real wall-clock speed and real API bills** when you give JAZ Console and Claude Code the **exact same brain** (`claude-sonnet-4-6`), the exact same Python 3.14 environment, and the exact same tasks.
-
-To make sure we weren't cherry-picking a lucky run or gaming prompt caching:
-- Both harnesses ran on the same Anthropic API key (`claude --bare -p --resume` so user plugins, hooks, `CLAUDE.md`, and OAuth never interfered).
-- Every scenario ran **3 independent times (`N = 3`, 24 full multi-turn runs total)** with **counterbalanced run order** (6 first-starts for JAZ, 6 first-starts for Claude Code) so neither transient API load nor ordering could bias the result.
-- Every single prompt, per-turn latency, token count, de-cumulated USD cost, Python step, and tool call was logged verbatim—and is inspectable right below each story.
-
-Explore the full `N = 3` scorecard below—click any tab to inspect all three individual trials side by side:
-
-<BenchScorecard />
-
-Across all three sweeps of all four stories, JAZ won **12 out of 12 trials on both speed and cost**, with **zero overlapping ranges** on any scenario: averaging **11.0 minutes and \$1.41 per 4-story sweep**, while Claude Code averaged **42.3 minutes and \$5.78** (**3.8× faster and 4.1× cheaper overall**, with 2× to 7× tighter timing variance).
-
-Numbers alone don't explain *why*, though. Each scenario tells a much clearer story.
-
 ---
 
-### Story 1: The Macro Desk & Tokyo's Black Monday
+## Install Locally
 
-Picture a caffeinated macro analyst—your stereotypical fin-bro staring at two monitors in late December 2026 as USD/JPY flirts with `161.8` again. That number triggers instant déjà vu: **August 5, 2024**, the day the Bank of Japan's rate hike detonated the yen carry trade, snapping USD/JPY from `161.73` down to `143.95`, dragging the Nikkei down **12.4% in a single session**, and sending the VIX spiking past `38` at the close.
-
-He doesn't want a production pipeline. He has four quick questions against live Federal Reserve (FRED) CSVs (`DEXJPUS`, `NIKKEI225`, `SP500`, `VIXCLS`, `DFF`): pull and align the series, pinpoint the crash day and peak stress numbers, measure how fast Tokyo's shock spilled to Wall Street (same-day vs next-day correlation, plus where USD/JPY sits today), and plot a clean 3-panel timeline.
-
-**Both harnesses got the exact same answers** (`2024-08-05`, `-12.4%` Nikkei, `+0.404` same-day Nikkei–USD/JPY correlation). The difference was what happened *between* questions:
-
-- **In JAZ Console (mean `81.1s` · range `72.4–87.2s` · mean `$0.14` · `9` LLM calls):** Turn 1 pulled the five FRED series into `yen_df` (`~25–39s`). From there, `yen_df` stayed hot in Python RAM across Turns 2–4, returning a live Matplotlib `Figure` bound to `_`. Turn 5 flipped to plain Python (`_.savefig('yen_carry_crash.png')`) in **`<0.7s` and `$0.0000`**. Zero temporary scripts or CSVs touched disk.
-- **In Claude Code (mean `584.1s` / 9.7 min · range `9.3–10.6m` · mean `$0.83` · `32` turns):** Because every bash call is a stateless subprocess, Claude Code had to engineer a mini project on disk—writing `fred_pipeline.py`, dumping `fred_daily_2024.csv`, writing `carry_analysis.py`, and spending 12–14 turns on Turn 4 alone writing and visually iterating `plot_carry_crash.py`.
-
-![Three-panel Matplotlib chart generated by JAZ Console showing USD/JPY, Nikkei 225, and VIX across June–October 2024 with August 5 crash annotated](/assets/img/2026-12-31-jaz-console/yen_carry_crash.png)
-
-> JAZ Console's 3-panel chart of the August 2024 Yen carry-trade unwind, generated in a single `11.6s` (`$0.015`) turn directly from live `yen_df` in memory and saved via `_.savefig(...)` at `$0.00`.
-
-To be fair to Claude Code: its 14-turn plotting marathon produced a flashier dark-mode infographic with shaded VIX fear zones (though one `"Aug 5"` callout clipped slightly at the bottom). If you want an autonomous graphic designer and don't mind waiting nine minutes, Claude Code happily obliges. If you're on a desk asking follow-up questions in real time, **9× faster follow-ups and 6.6× lower cost** changes how you think.
-
-<ProvenanceDrawer scenarioId="1b" label="Story 1 · All 3 runs (Run 1 / Run 2 / Run 3), prompts, JAZ Python steps & Claude Code tool calls" />
-
----
-
-### Story 2: The 2 a.m. Maintainer's Regression (`pallets/click` #3449)
-
-A fair skeptic will immediately push back: *"Sure, JAZ wins on DataFrames. What about real software engineering—cloning a public GitHub repository, hunting down a bug, writing a patch, and passing `pytest`? Isn't that Claude Code's home turf?"*
-
-Let's test it. `pallets/click` powers thousands of Python CLIs, and Click `8.4.0` shipped a real regression ([issue #3449](https://github.com/pallets/click/issues/3449)): calling `click.echo_via_pager()` inside a command tested with `CliRunner` crashed with `ValueError: I/O operation on closed file`.
-
-We cloned the exact buggy `8.4.0` tag (`41f410fb`) into two clean sandboxes and gave both harnesses three turns: reproduce and diagnose the root cause, write a minimal fix + regression test passing `pytest`, and audit sibling code paths for the same hazard.
-
-**Both nailed the true root cause:** `MaybeStripAnsi(io.TextIOWrapper)` wrapped `sys.stdout.buffer`—a *borrowed* stream owned by `CliRunner`—and closed it on teardown without calling `detach()`. Both added regression tests and passed `pytest`.
-
-Yet even on Claude Code's home turf, the `N = 3` numbers weren't even close (3/3 passing on both harnesses):
-- **JAZ Console:** **mean `4.9 minutes` (`274–325s`) · mean `$0.76` (`$0.72–$0.80`)**, producing a surgical `MaybeStripAnsi.close()` / detach fix + regression test.
-- **Claude Code (`--bare`):** **mean `10.6 minutes` (`563–692s`) · mean `$2.83` (`$2.60–$2.99`)** (**2.2× slower and 3.7× more expensive**).
-
-Why did Claude Code burn **nearly 4× the prompt tokens and 3.7× the dollars** for the exact same bug? Because heavy built-in tool schemas, multi-step file-read ceremonies, and long markdown recaps compound across 77 turns. In JAZ, the agent inspects files and runs `pytest` with concise Python expressions, keeping the context lean.
-
-<ProvenanceDrawer scenarioId="2" label="Story 2 · All 3 runs of Click 8.4.0 #3449 (JAZ steps, Claude tool calls & side-by-side git diffs)" />
-
----
-
-### Story 3: The Physicist's Live Cellular Automaton
-
-Now imagine a computational physicist running a quick exploratory experiment: seed a `64×64` **Conway's Game of Life** universe with an **R-pentomino**—five tiny cells famous for erupting into hundreds of generations of chaos—advance it 200 steps, inspect the surviving ecosystem (still lifes, period-2 blinkers, densest cluster), and then **intervene mid-simulation**: drop a **Gosper Glider Gun** aimed at the surviving cluster *without resetting the board*, advance 120 more generations, and render the full 320-step movie.
-
-In a stateless CLI, there *is* no live universe. Every time Claude Code's Bash tool exited, the 64×64 NumPy grid vanished—so Claude Code had to engineer a disk-persistence pipeline just to survive between prompts: **4 separate Python scripts (~67 KB), 5 `.npy` checkpoint files, and scratch test images**. Across 3 trials, Claude Code averaged **13.2 minutes (`586–897s`, hitting our 300s Turn-4 timeout in Run 1) and `$1.17` (`$0.94–$1.59`)**.
-
-In JAZ Console, `sim` simply stayed alive in RAM across all 3 runs—averaging **`2.1 minutes` (`99–145s`) and `$0.23` (`$0.19–$0.27`)**, **6.3× faster and 5.1× cheaper** with zero temporary scripts:
-- **Turn 1 (`~20–29s`):** Seeded the R-pentomino and simulated 200 generations into `sim`.
-- **Turn 2 (`~19–33s`):** Inspected live `{sim}` directly in memory to classify still lifes and oscillators without mutating the board.
-- **Turn 3 (`~31–36s`):** Placed the Gosper Glider Gun straight onto `sim.grid` and stepped 120 more generations.
-- **Turn 4 (`~56s`):** Rendered the full 320-generation movie directly from `sim.history` into a crisp **`202 KB` GIF**.
-
-![Animated 320-generation Conway's Game of Life GIF rendered by JAZ Console showing R-pentomino chaos followed by a mid-simulation Gosper Glider Gun strike at generation 200](/assets/img/2026-12-31-jaz-console/life_replay.gif)
-
-> JAZ Console's actual 320-generation Conway's Game of Life replay (`202 KB`, `$0.27` end-to-end): R-pentomino eruption for 200 generations, followed by a live Gosper Glider Gun injected directly into `sim.grid` without resetting the universe.
-
-<ProvenanceDrawer scenarioId="3a" label="Story 3 · All 3 runs of Conway's Game of Life (JAZ steps & Claude Code tool calls)" />
-
----
-
-### Story 4: Changing the Rules of Snake Mid-Game in Plain English
-
-Finally, a scenario anybody who has ever held a Nokia phone understands instantly: **Snake**.
-
-The challenge wasn't just "write Snake." It was **human mid-game intervention in natural language—changing the physics of a running game without rewriting it from scratch**:
-
-1. **Step 0 → 25:** Start a deterministic `16×16` Snake (`game`) driven by a simple greedy bot inside solid walls.
-2. **Step 25 (Intervention #1):** *"Without resetting `{game}`—keep the snake's exact body, score, and frame history!—turn the walls into **wrap-around portals** and spawn a **+5 golden bonus apple** that expires after 15 steps. Play 35 more steps."*
-3. **Step 60 (Intervention #2):** *"Still keeping `{game}` live, drop **3 hazard walls** onto empty cells, hot-swap the snake's AI to a **BFS tail-aware planner** that understands portals and hazards, and play 50 more steps."*
-
-Watch the exact 111-frame continuous game unfold below—hit **Play**, scrub the slider, or jump straight to **Step 25** and **Step 60** to see the rules change mid-flight:
-
-<SnakeReplay />
-
-Look at what the two harnesses actually did under the hood across all 3 replications:
-- **Claude Code (mean `8.8 min` · range `7.2–11.8m` · mean `$0.95` · range `$0.74–$1.34`):** Because it couldn't keep `game` alive between prompts, it literally wrote **`snake_game.py` → `snake_game_v2.py` → `snake_game_v3.py` → `export_replay.py`** (~66 KB of code) replaying the game from step 0 on every turn just to fake continuity.
-- **JAZ Console (mean `2.7 min` · range `2.2–3.0m` · mean `$0.29` · range `$0.25–$0.30`):** Kept one live `SnakeGame` instance in RAM. Turn 2 (`~26–31s`) hot-patched wrap-around portals and golden apples onto `{game}` in place; Turn 3 (`~23–26s`) dropped 3 hazards and hot-swapped the BFS planner right onto the same object. **3.3× faster, 3.3× cheaper, zero `v2`/`v3` rewrite files.**
-
-<ProvenanceDrawer scenarioId="3b" label="Story 4 · All 3 runs of Live Snake (JAZ hot-patch steps & Claude Code v1→v2→v3 tool calls)" />
-
-## But There's a Catch (Isn't There Always?)
-
-An open-source REPL harness isn't magic, and our own benchmark runs surfaced a few honest tradeoffs worth knowing up front:
-
-- **Sharp edges on Windows sandboxing:** In JAZ `0.2.1`, the agent's file-write sandbox uses a Unix-style `//**` glob that currently blocks agent `open(..., 'w')` calls on Windows. In Story 4's Turn 4, the JAZ agent spent a few extra steps probing that restriction before sensibly building the JSON replay and Pillow GIF straight in memory (where hitting `!` drops you into unsandboxed user Python to save directly). Still worth knowing if you run JAZ natively on Windows today.
-- **Executing generated Python requires judgment:** A live REPL is fast because it executes real code. For untrusted data or sensitive credentials, run `$ jaz` inside a container or sandbox, and actually read those `In [0]` traces—don't treat inspectability as decoration.
-- **Small local models have a real ceiling:** In the embedded browser demo above, `Llama 3.2 1B` runs at `$0.00` with zero network traffic, which is thrilling for privacy and trying the glyphs—but JAZ's ~6.6K-token REPL prompt pushes 1B models hard. For multi-step real work, use `Qwen 2.5 Coder 3B+`, a local Ollama/SGLang 7B–32B server, or a cloud model via OpenRouter/OpenAI/Gemini/Anthropic.
-- **You manage your own backend:** Vendor independence means bringing your own API key (or running open weights locally). Bundled consumer subscriptions hide that friction—until the day they decide to hide other things too.
-
-## Getting Started Locally
-
-If you want `$ jaz` in your own terminal (requires Python 3.14+ for PEP 750 t-string prompts, which `uv` installs in seconds):
+Ready for real files, real repositories, and full-speed native Python? Installing `$ jaz` takes one command (requires Python 3.14+ for PEP 750 t-string prompts, which `uv` fetches automatically; see the [full installation guide](https://jaz-lang.ai/docs/getting-started/installation/#the-jaz-console)):
 
 ```bash
 # Linux / macOS
@@ -198,21 +129,44 @@ curl -LsSf https://raw.githubusercontent.com/jaz-lang/jaz/main/install.sh | sh
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jaz-lang/jaz/main/install.ps1 | iex"
 ```
 
-Then point it at whichever engine you want to rent today:
+Then plug in whichever model you want to rent today:
 
 ```bash
-# Same harness, any backend
-jaz --model openai/gpt-5.4-mini
-jaz --model gemini/gemini-3-flash-preview
+# Same open harness, any backend
+jaz --model openai/gpt-6.2-sol
+jaz --model gemini/gemini-3.8-flash
 jaz --model anthropic/claude-sonnet-4-6
 ```
 
-:::note[Benchmark provenance (N = 3 counterbalanced trials)]
-Every timing, token count, and dollar figure above comes from **3 independent counterbalanced runs per scenario (24 full multi-turn runs total)** on `claude-sonnet-4-6` using `jaz-lang==0.2.1` and Claude Code `2.1.358` (`--bare --output-format stream-json --verbose`), with de-cumulated per-turn Claude session costs and 6 first-starts per harness. Expand any **N = 3 Provenance** drawer above to inspect all three runs verbatim or download the raw JSON.
-:::
+---
 
-Models will keep leapfrogging each other every few months. Pricing, terms of service, and corporate priorities will keep shifting underneath us. That part of the AI stack isn't settling down anytime soon.
+## We'd Love Your Feedback
 
-You don't have to bet your workflow—or your machine—on any one vendor staying benevolent forever. Keep the model replaceable. Keep the harness small, open, stateful, and readable.
+JAZ is young, minimalist, and actively evolving—and the fastest way to make an open-source harness better is to try breaking it on your own workflows.
 
-**Rent the intelligence. Own the loop.**
+If you hit a sharp edge, have an idea for a console workflow, or want to contribute a backend adapter, **please open an issue or PR** on [github.com/jaz-lang/jaz/issues](https://github.com/jaz-lang/jaz/issues) (and for browser sandbox feedback, [github.com/amit9oct/jaz-demo](https://github.com/amit9oct/jaz-demo)).
+
+Models will keep leapfrogging each other every few months. Keep the intelligence replaceable—and keep the harness small, open, stateful, and yours.
+
+---
+
+## Appendix: Architecture, Methodology & Caveats
+
+### Closed Vendor CLI vs. Open JAZ Harness
+
+Toggle between the two architectures below—and click between model backends on the open side:
+
+<HarnessSplit />
+
+### Benchmark Methodology & Full Provenance
+
+- **Setup:** Every timing, token count, and dollar figure above comes from **3 independent counterbalanced runs per scenario (`N = 3`, 24 full multi-turn runs total)** on `claude-sonnet-4-6` using `jaz-lang==0.2.1` and Claude Code `2.1.358` (`claude --bare -p --resume --output-format stream-json --verbose`, so user plugins, hooks, `CLAUDE.md`, and OAuth never interfered).
+- **Order balancing & cost accounting:** Run order alternated across trials (`6` first-starts for JAZ, `6` first-starts for Claude Code) to rule out API load or ordering bias, and Claude Code's cumulative session `total_cost_usd` was de-cumulated per turn.
+- **Full auditability:** Every prompt, per-step Python snippet, Claude Code tool call, and `git diff` across all 3 runs is inspectable inside the **N = 3 Provenance** drawers in the [Experiment Showcase](#experiments) above, or downloadable directly as raw JSON:
+  [1b · Yen Crash](/data/jaz-provenance/1b.json) · [2 · Click #3449](/data/jaz-provenance/2.json) · [3a · Game of Life](/data/jaz-provenance/3a.json) · [3b · Live Snake](/data/jaz-provenance/3b.json).
+
+### Honest Caveats Worth Knowing
+
+- **Windows file-write sandbox quirk (`0.2.1`):** In JAZ `0.2.1`, the agent's write sandbox uses a Unix-style `//**` glob that currently blocks agent `open(..., 'w')` calls on Windows (hitting `!` drops into unsandboxed user Python to save objects directly, as in Story 1 and Story 4).
+- **Executing generated Python requires judgment:** A live REPL is fast because it runs real code. For untrusted inputs or sensitive credentials, run `$ jaz` inside a container or sandbox—and use `?var` and the expandable `In [0]` traces to keep the boundary inspectable.
+- **BYO backend:** Vendor independence means bringing an API key, OpenRouter login, or local open-weights server instead of a bundled closed client.
