@@ -14,13 +14,13 @@
     </radialGradient>
   </defs>
 
-  <rect width="960" height="540" rx="14" fill="url(#bgGrad)" />
-  <rect width="960" height="540" rx="14" fill="url(#tealGlow)" />
-  <rect width="960" height="540" rx="14" fill="url(#berryGlow)" />
-  <rect x="0.75" y="0.75" width="958.5" height="538.5" rx="13.5" fill="none" stroke="#362f42" stroke-width="1.5" />
+  <rect width="960" height="540" fill="url(#bgGrad)" />
+  <rect width="960" height="540" fill="url(#tealGlow)" />
+  <rect width="960" height="540" fill="url(#berryGlow)" />
+  <rect x="0.75" y="0.75" width="958.5" height="538.5" fill="none" stroke="#362f42" stroke-width="1.5" />
 
   <!-- Top terminal tab bar -->
-  <rect x="1" y="1" width="958" height="36" rx="13" fill="#211c27" />
+  <rect x="1" y="1" width="958" height="36" fill="#211c27" />
   <line x1="1" y1="37" x2="959" y2="37" stroke="#362f42" stroke-width="1" />
   <text x="24" y="23" fill="#f1ecf3" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">$ jaz</text>
   <text x="80" y="23" fill="#cabfd4" opacity="0.65" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">interactive console · jaz-lang.ai</text>
