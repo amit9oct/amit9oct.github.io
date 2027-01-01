@@ -1,41 +1,39 @@
 ---
-import { BENCHMARK_MODEL, BENCHMARK_SCENARIOS } from '../../data/jaz-benchmarks';
+import { BENCHMARK_MODEL, BENCHMARK_RUNS, BENCHMARK_SCENARIOS } from '../../data/jaz-benchmarks';
 
-const totalJazWall = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.jazWallS, 0);
-const totalCcWall = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.ccWallS, 0);
-const totalJazCost = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.jazCostUsd, 0);
-const totalCcCost = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.ccCostUsd, 0);
+const totalJazWall = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.jazWallMean, 0);
+const totalCcWall = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.ccWallMean, 0);
+const totalJazCost = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.jazCostMean, 0);
+const totalCcCost = BENCHMARK_SCENARIOS.reduce((a, s) => a + s.ccCostMean, 0);
 
-const fmtTime = (s: number, plus = false) => {
-  const prefix = plus ? '>' : '';
-  return s >= 120 ? `${prefix}${(s / 60).toFixed(1)}m` : `${prefix}${s.toFixed(1)}s`;
-};
-const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`;
+const fmtTime = (s: number) => (s >= 120 ? `${(s / 60).toFixed(1)}m` : `${s.toFixed(1)}s`);
+const fmtRange = (lo: number, hi: number) => `${fmtTime(lo)}–${fmtTime(hi)}`;
+const fmtUsd = (n: number) => `$${n.toFixed(2)}`;
 ---
 
 <figure class="bench-card" data-bench-card>
   <div class="bc-head">
     <div>
-      <span class="label">Measured head-to-head · same model (<code>{BENCHMARK_MODEL}</code>)</span>
+      <span class="label">Measured head-to-head · N = {BENCHMARK_RUNS} counterbalanced runs · <code>{BENCHMARK_MODEL}</code></span>
       <div class="bc-sub">
-        All 4 scenarios run on identical Anthropic API credentials (<code>claude --bare</code>, alternating run order, de-cumulated costs)
+        24 full multi-turn runs (4 stories × 3 trials × 2 harnesses, <code>claude --bare</code>, 6 first-starts per harness, de-cumulated USD costs)
       </div>
     </div>
     <div class="bc-kpis">
       <div class="bc-kpi">
-        <span class="bc-kpi-val">&gt;{(totalCcWall / totalJazWall).toFixed(1)}×</span>
-        <span class="bc-kpi-lbl mono">faster overall</span>
+        <span class="bc-kpi-val">{(totalCcWall / totalJazWall).toFixed(1)}×</span>
+        <span class="bc-kpi-lbl mono">faster (mean)</span>
       </div>
       <div class="bc-kpi">
-        <span class="bc-kpi-val">&gt;{(totalCcCost / totalJazCost).toFixed(1)}×</span>
-        <span class="bc-kpi-lbl mono">cheaper overall</span>
+        <span class="bc-kpi-val">{(totalCcCost / totalJazCost).toFixed(1)}×</span>
+        <span class="bc-kpi-lbl mono">cheaper (mean)</span>
       </div>
     </div>
   </div>
 
   <!-- Tabs -->
   <div class="bc-tabs" role="tablist" aria-label="Benchmark scenarios">
-    <button type="button" role="tab" aria-selected="true" data-bc-tab="all">Overview (All 4)</button>
+    <button type="button" role="tab" aria-selected="true" data-bc-tab="all">Overview (N = 3 Mean)</button>
     {
       BENCHMARK_SCENARIOS.map((s) => (
         <button type="button" role="tab" aria-selected="false" data-bc-tab={s.id}>
@@ -48,24 +46,24 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
   <!-- Overview panel -->
   <div class="bc-panel" data-bc-panel="all">
     <div class="bc-legend mono">
-      <span><i class="bc-swatch bc-swatch-jaz"></i> JAZ Console</span>
-      <span><i class="bc-swatch bc-swatch-cc"></i> Claude Code (<code>--bare</code>)</span>
+      <span><i class="bc-swatch bc-swatch-jaz"></i> JAZ Console (mean · min–max)</span>
+      <span><i class="bc-swatch bc-swatch-cc"></i> Claude Code <code>--bare</code> (mean · min–max)</span>
     </div>
 
     <div class="bc-rows">
       {
         BENCHMARK_SCENARIOS.map((s) => {
-          const maxW = Math.max(s.jazWallS, s.ccWallS);
-          const jazPct = Math.max(6, Math.round((s.jazWallS / maxW) * 100));
-          const maxC = Math.max(s.jazCostUsd, s.ccCostUsd);
-          const jazCostPct = Math.max(6, Math.round((s.jazCostUsd / maxC) * 100));
+          const maxW = Math.max(s.jazWallMean, s.ccWallMean);
+          const jazPct = Math.max(6, Math.round((s.jazWallMean / maxW) * 100));
+          const maxC = Math.max(s.jazCostMean, s.ccCostMean);
+          const jazCostPct = Math.max(6, Math.round((s.jazCostMean / maxC) * 100));
           return (
             <div class="bc-row">
               <div class="bc-row-head">
                 <strong>{s.shortLabel}</strong>
                 <span class="bc-badges mono">
-                  <span class="bc-badge-accent">{s.speedupText}</span>
-                  <span class="bc-badge-gold">{s.costRatioText}</span>
+                  <span class="bc-badge-teal">{s.speedupText}</span>
+                  <span class="bc-badge-berry">{s.costRatioText}</span>
                 </span>
               </div>
               <div class="bc-bars">
@@ -74,11 +72,11 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
                   <div class="bc-track-stack">
                     <div class="bc-track">
                       <span class="bc-fill bc-fill-jaz" style={`width:${jazPct}%`}></span>
-                      <span class="bc-val mono">{fmtTime(s.jazWallS)}</span>
+                      <span class="bc-val mono">{fmtTime(s.jazWallMean)} <span class="bc-rng">({fmtRange(s.jazWallMin, s.jazWallMax)})</span></span>
                     </div>
                     <div class="bc-track">
                       <span class="bc-fill bc-fill-cc" style="width:100%"></span>
-                      <span class="bc-val mono">{fmtTime(s.ccWallS, s.ccTimedOut)}{s.ccTimedOut ? ' (T4 timeout)' : ''}</span>
+                      <span class="bc-val mono">{fmtTime(s.ccWallMean)} <span class="bc-rng">({fmtRange(s.ccWallMin, s.ccWallMax)})</span></span>
                     </div>
                   </div>
                 </div>
@@ -87,11 +85,11 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
                   <div class="bc-track-stack">
                     <div class="bc-track">
                       <span class="bc-fill bc-fill-jaz" style={`width:${jazCostPct}%`}></span>
-                      <span class="bc-val mono">{fmtUsd(s.jazCostUsd)}</span>
+                      <span class="bc-val mono">{fmtUsd(s.jazCostMean)} <span class="bc-rng">({fmtUsd(s.jazCostMin)}–{fmtUsd(s.jazCostMax)})</span></span>
                     </div>
                     <div class="bc-track">
                       <span class="bc-fill bc-fill-cc" style="width:100%"></span>
-                      <span class="bc-val mono">{fmtUsd(s.ccCostUsd, s.ccTimedOut)}{s.ccTimedOut ? ' (T1–T3)' : ''}</span>
+                      <span class="bc-val mono">{fmtUsd(s.ccCostMean)} <span class="bc-rng">({fmtUsd(s.ccCostMin)}–{fmtUsd(s.ccCostMax)})</span></span>
                     </div>
                   </div>
                 </div>
@@ -103,12 +101,12 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     </div>
 
     <div class="bc-total mono">
-      <span>4-scenario total: <strong>JAZ {fmtTime(totalJazWall)} · {fmtUsd(totalJazCost)}</strong></span>
-      <span>vs Claude Code &gt;{fmtTime(totalCcWall)} · &gt;{fmtUsd(totalCcCost)}</span>
+      <span>Mean 4-story sweep: <strong>JAZ {fmtTime(totalJazWall)} · {fmtUsd(totalJazCost)}</strong></span>
+      <span>vs Claude Code {fmtTime(totalCcWall)} · {fmtUsd(totalCcCost)} (12/12 wins)</span>
     </div>
   </div>
 
-  <!-- Per-scenario detail panels -->
+  <!-- Per-scenario N=3 replication panels -->
   {
     BENCHMARK_SCENARIOS.map((s) => (
       <div class="bc-panel" data-bc-panel={s.id} hidden>
@@ -116,12 +114,12 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
           <div>
             <div class="bc-detail-title">{s.title}</div>
             <div class="bc-detail-meta mono">
-              {s.domain} · Run order: {s.order}
+              {s.domain} · N = 3 counterbalanced trials · JAZ σ = {s.jazWallStd.toFixed(1)}s vs CC σ = {s.ccWallStd.toFixed(1)}s
             </div>
           </div>
           <div class="bc-badges mono">
-            <span class="bc-badge-accent">{s.speedupText}</span>
-            <span class="bc-badge-gold">{s.costRatioText}</span>
+            <span class="bc-badge-teal">{s.speedupText}</span>
+            <span class="bc-badge-berry">{s.costRatioText}</span>
           </div>
         </div>
 
@@ -131,29 +129,42 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
           <table class="bc-table mono">
             <thead>
               <tr>
-                <th>Turn</th>
-                <th>What ran</th>
-                <th class="num">JAZ</th>
+                <th>Trial</th>
+                <th>Run order</th>
+                <th class="num">JAZ Console</th>
                 <th class="num">Claude Code</th>
+                <th class="num">Ratio</th>
               </tr>
             </thead>
             <tbody>
-              {s.turns.map((t) => (
+              {s.runs.map((r) => (
                 <tr>
-                  <td><strong>{t.turn}</strong></td>
-                  <td class="bc-td-lbl">{t.label}</td>
+                  <td><strong>{r.run}</strong></td>
+                  <td class="bc-td-lbl">{r.order}</td>
                   <td class="num bc-jaz-cell">
-                    {t.jazWallS.toFixed(1)}s · ${t.jazCostUsd.toFixed(3)}
+                    {fmtTime(r.jazWallS)} · {fmtUsd(r.jazCostUsd)} <span class="bc-rng">({r.jazCalls}c)</span>
                   </td>
                   <td class="num bc-cc-cell">
-                    {t.ccWallS === null
-                      ? (t.ccNote ?? '—')
-                      : t.ccCostUsd === null
-                        ? `${t.ccNote ?? `${t.ccWallS.toFixed(0)}s`}`
-                        : `${t.ccWallS.toFixed(1)}s · $${t.ccCostUsd.toFixed(3)}`}
+                    {fmtTime(r.ccWallS)} · {fmtUsd(r.ccCostUsd)} <span class="bc-rng">({r.ccTurns}t{r.ccTimedOut ? ', T4 timeout' : ''})</span>
+                  </td>
+                  <td class="num bc-ratio-cell">
+                    {(r.ccWallS / r.jazWallS).toFixed(1)}× / {(r.ccCostUsd / r.jazCostUsd).toFixed(1)}×
                   </td>
                 </tr>
               ))}
+              <tr class="bc-mean-row">
+                <td><strong>Mean</strong></td>
+                <td class="bc-td-lbl">N = 3 balanced</td>
+                <td class="num bc-jaz-cell">
+                  {fmtTime(s.jazWallMean)} · {fmtUsd(s.jazCostMean)}
+                </td>
+                <td class="num bc-cc-cell">
+                  {fmtTime(s.ccWallMean)} · {fmtUsd(s.ccCostMean)}
+                </td>
+                <td class="num bc-ratio-cell">
+                  <strong>{s.speedupText.replace(' faster', '')} / {s.costRatioText.replace(' cheaper', '')}</strong>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -169,11 +180,21 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
 
 <style>
   .bench-card {
+    --jaz-berry: #b6397a;
+    --jaz-berry-soft: rgba(182, 57, 122, 0.09);
+    --jaz-teal: #105c66;
+    --jaz-teal-soft: rgba(16, 92, 102, 0.09);
     margin: 2rem 0;
     padding: 1.15rem 1.2rem;
     border: 1px solid var(--rule);
     border-radius: 8px;
     background: var(--paper-raised);
+  }
+  :global(:root[data-theme='dark']) .bench-card {
+    --jaz-berry: #ff80c1;
+    --jaz-berry-soft: rgba(255, 128, 193, 0.14);
+    --jaz-teal: #36bcc6;
+    --jaz-teal-soft: rgba(54, 188, 198, 0.14);
   }
   .bc-head {
     display: flex;
@@ -186,7 +207,7 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
   }
   .bc-sub {
     margin-top: 0.25rem;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     color: var(--muted);
     line-height: 1.4;
   }
@@ -201,22 +222,22 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     align-items: flex-end;
     padding: 0.35rem 0.65rem;
     border-radius: 6px;
-    background: var(--accent-wash);
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--rule));
+    background: var(--jaz-teal-soft);
+    border: 1px solid color-mix(in srgb, var(--jaz-teal) 35%, var(--rule));
   }
   .bc-kpi:last-child {
-    background: var(--gold-wash);
-    border-color: color-mix(in srgb, var(--gold) 35%, var(--rule));
+    background: var(--jaz-berry-soft);
+    border-color: color-mix(in srgb, var(--jaz-berry) 35%, var(--rule));
   }
   .bc-kpi-val {
     font-family: var(--mono);
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--jaz-teal);
     line-height: 1.1;
   }
   .bc-kpi:last-child .bc-kpi-val {
-    color: var(--gold);
+    color: var(--jaz-berry);
   }
   .bc-kpi-lbl {
     font-size: 0.63rem;
@@ -241,13 +262,13 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     transition: all 0.15s ease;
   }
   .bc-tabs button:hover {
-    border-color: var(--accent);
+    border-color: var(--jaz-teal);
     color: var(--ink);
   }
   .bc-tabs button[aria-selected='true'] {
-    border-color: var(--accent);
-    background: var(--accent-wash);
-    color: var(--accent);
+    border-color: var(--jaz-teal);
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
     font-weight: 600;
   }
 
@@ -258,7 +279,7 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
-    font-size: 0.7rem;
+    font-size: 0.69rem;
     color: var(--muted);
     margin-bottom: 0.75rem;
   }
@@ -271,7 +292,7 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     margin-right: 4px;
   }
   .bc-swatch-jaz {
-    background: var(--accent);
+    background: var(--jaz-teal);
   }
   .bc-swatch-cc {
     background: color-mix(in srgb, var(--muted) 45%, var(--rule));
@@ -302,16 +323,16 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     gap: 0.35rem;
     font-size: 0.67rem;
   }
-  .bc-badge-accent {
-    background: var(--accent-wash);
-    color: var(--accent);
+  .bc-badge-teal {
+    background: var(--jaz-teal-soft);
+    color: var(--jaz-teal);
     padding: 0.1rem 0.45rem;
     border-radius: 4px;
     font-weight: 600;
   }
-  .bc-badge-gold {
-    background: var(--gold-wash);
-    color: var(--gold);
+  .bc-badge-berry {
+    background: var(--jaz-berry-soft);
+    color: var(--jaz-berry);
     padding: 0.1rem 0.45rem;
     border-radius: 4px;
     font-weight: 600;
@@ -341,7 +362,7 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
   .bc-fill {
     display: block;
@@ -350,15 +371,19 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     transition: width 0.35s ease;
   }
   .bc-fill-jaz {
-    background: var(--accent);
+    background: var(--jaz-teal);
   }
   .bc-fill-cc {
     background: color-mix(in srgb, var(--muted) 42%, var(--rule));
   }
   .bc-val {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     color: var(--ink-soft);
     white-space: nowrap;
+  }
+  .bc-rng {
+    color: var(--muted);
+    font-size: 0.62rem;
   }
 
   .bc-total {
@@ -373,7 +398,7 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     color: var(--muted);
   }
   .bc-total strong {
-    color: var(--accent);
+    color: var(--jaz-teal);
   }
 
   .bc-detail-head {
@@ -390,7 +415,7 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
     color: var(--ink);
   }
   .bc-detail-meta {
-    font-size: 0.7rem;
+    font-size: 0.69rem;
     color: var(--muted);
     margin-top: 0.15rem;
   }
@@ -406,29 +431,34 @@ const fmtUsd = (n: number, plus = false) => `${plus ? '>' : ''}$${n.toFixed(2)}`
   .bc-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.73rem !important;
+    font-size: 0.71rem !important;
   }
   .bc-table th,
   .bc-table td {
-    padding: 0.4rem 0.5rem;
+    padding: 0.42rem 0.45rem;
     border-bottom: 1px solid var(--rule);
     white-space: nowrap;
   }
   .bc-table .bc-td-lbl {
-    white-space: normal;
-    font-family: var(--serif);
-    font-size: 0.86rem;
-    color: var(--ink-soft);
+    font-size: 0.69rem;
+    color: var(--muted);
   }
   .bc-table .num {
     text-align: right;
   }
   .bc-jaz-cell {
-    color: var(--accent);
+    color: var(--jaz-teal);
     font-weight: 600;
   }
   .bc-cc-cell {
     color: var(--muted);
+  }
+  .bc-ratio-cell {
+    color: var(--jaz-berry);
+  }
+  .bc-mean-row td {
+    background: var(--code-bg);
+    border-top: 1px solid var(--rule);
   }
   .bc-files {
     margin-top: 0.75rem;

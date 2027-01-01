@@ -11,14 +11,14 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
 <details class="prov-drawer" data-prov-drawer data-json-url={jsonUrl}>
   <summary class="prov-summary">
     <span class="prov-sum-left">
-      <span class="prov-badge mono">Provenance</span>
+      <span class="prov-badge mono">N = 3 Provenance</span>
       <span>{label}</span>
     </span>
-    <span class="prov-sum-hint mono">click to inspect full steps</span>
+    <span class="prov-sum-hint mono">click to inspect all 3 runs</span>
   </summary>
 
   <div class="prov-body" data-prov-body>
-    <div class="prov-loading mono">Loading logged steps &amp; tool traces…</div>
+    <div class="prov-loading mono">Loading all 3 logged runs &amp; tool traces…</div>
   </div>
 </details>
 
@@ -75,6 +75,7 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
     background: var(--jaz-teal-soft);
     color: var(--jaz-teal);
     font-weight: 600;
+    white-space: nowrap;
   }
   .prov-sum-hint {
     font-size: 0.69rem;
@@ -97,13 +98,45 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
     color: var(--muted);
   }
 
+  .prov-body :global(.pb-runbar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .prov-body :global(.pb-runs) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .prov-body :global(.pb-run-btn) {
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    padding: 0.24rem 0.58rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule);
+    background: var(--code-bg);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .prov-body :global(.pb-run-btn.is-active) {
+    border-color: var(--jaz-berry);
+    background: var(--jaz-berry-soft);
+    color: var(--jaz-berry);
+    font-weight: 600;
+  }
+
   .prov-body :global(.pb-top) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.75rem;
   }
   .prov-body :global(.pb-tabs) {
     display: flex;
@@ -269,9 +302,9 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
       .replace(/>/g, '&gt;');
   }
 
-  function renderJazTab(data: any) {
-    const j = data.jaz;
-    const html = [`<div class="pb-meta">Model: ${esc(data.model)} · Total: ${j.total_wall_s}s · $${j.total_cost_usd.toFixed(4)} · ${j.total_calls} LLM calls · Artifacts: ${j.artifacts.length ? esc(j.artifacts.join(', ')) : 'none'}</div>`];
+  function renderJazTab(run: any) {
+    const j = run.jaz;
+    const html = [`<div class="pb-meta">${esc(run.run_label)} (${esc(run.order)}) · Model: ${esc(run.model)} · Total: ${j.total_wall_s}s · $${j.total_cost_usd.toFixed(4)} · ${j.total_calls} LLM calls · Artifacts: ${j.artifacts.length ? esc(j.artifacts.join(', ')) : 'none'}</div>`];
     html.push('<div class="pb-turns">');
     for (const t of j.turns) {
       const tokStr = t.prompt_tokens
@@ -300,10 +333,10 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
     return html.join('');
   }
 
-  function renderClaudeTab(data: any) {
-    const c = data.claude;
+  function renderClaudeTab(run: any) {
+    const c = run.claude;
     const timeoutNote = c.timed_out ? ' (T4 hit 300s timeout)' : '';
-    const html = [`<div class="pb-meta">Model: ${esc(data.model)} (--bare) · Total: ${c.total_wall_s}s${timeoutNote} · $${c.total_cost_usd.toFixed(4)} (de-cumulated) · ${c.total_turns} turns · Files on disk: ${c.artifacts.length ? esc(c.artifacts.join(', ')) : 'repo only'}</div>`];
+    const html = [`<div class="pb-meta">${esc(run.run_label)} (${esc(run.order)}) · Model: ${esc(run.model)} (--bare) · Total: ${c.total_wall_s}s${timeoutNote} · $${c.total_cost_usd.toFixed(4)} (de-cumulated) · ${c.total_turns} turns · Files on disk: ${c.artifacts.length ? esc(c.artifacts.join(', ')) : 'repo only'}</div>`];
     html.push('<div class="pb-turns">');
     for (const t of c.turns) {
       const tokStr = t.prompt_tokens
@@ -326,16 +359,16 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
     return html.join('');
   }
 
-  function renderDiffTab(data: any) {
+  function renderDiffTab(run: any) {
     return `
       <div class="pb-diff-grid">
         <div>
-          <div class="pb-diff-title">JAZ Console — git diff (src/click + tests)</div>
-          <pre class="pb-code"><code>${esc(data.jaz.git_diff || '(no diff)')}</code></pre>
+          <div class="pb-diff-title">${esc(run.run_label)} · JAZ Console — git diff (src/click + tests)</div>
+          <pre class="pb-code"><code>${esc(run.jaz.git_diff || '(no diff)')}</code></pre>
         </div>
         <div>
-          <div class="pb-diff-title">Claude Code — git diff (src/click + tests)</div>
-          <pre class="pb-code"><code>${esc(data.claude.git_diff || '(no diff)')}</code></pre>
+          <div class="pb-diff-title">${esc(run.run_label)} · Claude Code — git diff (src/click + tests)</div>
+          <pre class="pb-code"><code>${esc(run.claude.git_diff || '(no diff)')}</code></pre>
         </div>
       </div>
     `;
@@ -353,33 +386,55 @@ const jsonUrl = `/data/jaz-provenance/${scenarioId}.json`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const hasDiff = Boolean(data.jaz?.git_diff || data.claude?.git_diff);
+        const runs = Array.isArray(data.runs) ? data.runs : [data];
+        let activeRunIdx = 0;
+        let activeTab = 'jaz';
 
-        body.innerHTML = `
-          <div class="pb-top">
-            <div class="pb-tabs" role="tablist">
-              <button type="button" class="pb-tab is-active" data-pt="jaz">JAZ Console (${data.jaz.total_calls} steps)</button>
-              <button type="button" class="pb-tab" data-pt="claude">Claude Code (${data.claude.turns.reduce((a: number, t: any) => a + t.tools.length, 0)} tool calls)</button>
-              ${hasDiff ? '<button type="button" class="pb-tab" data-pt="diff">Side-by-side git diff</button>' : ''}
+        const render = () => {
+          const run = runs[activeRunIdx];
+          const hasDiff = Boolean(run.jaz?.git_diff || run.claude?.git_diff);
+          if (activeTab === 'diff' && !hasDiff) activeTab = 'jaz';
+          const ccToolCount = run.claude.turns.reduce((a: number, t: any) => a + t.tools.length, 0);
+
+          body.innerHTML = `
+            <div class="pb-runbar">
+              <div class="pb-runs" role="group" aria-label="Select replication trial">
+                ${runs
+                  .map(
+                    (r: any, i: number) =>
+                      `<button type="button" class="pb-run-btn ${i === activeRunIdx ? 'is-active' : ''}" data-pr="${i}">${esc(r.run_label)} · ${r.jaz.total_wall_s}s / $${r.jaz.total_cost_usd.toFixed(2)} vs ${r.claude.total_wall_s}s / $${r.claude.total_cost_usd.toFixed(2)}</button>`
+                  )
+                  .join('')}
+              </div>
+              <a class="pb-raw" href="${esc(url)}" target="_blank" rel="noopener">Raw N=3 JSON ↗</a>
             </div>
-            <a class="pb-raw" href="${esc(url)}" target="_blank" rel="noopener">Raw JSON ↗</a>
-          </div>
-          <div data-pt-pane="jaz">${renderJazTab(data)}</div>
-          <div data-pt-pane="claude" hidden>${renderClaudeTab(data)}</div>
-          ${hasDiff ? `<div data-pt-pane="diff" hidden>${renderDiffTab(data)}</div>` : ''}
-        `;
+            <div class="pb-top">
+              <div class="pb-tabs" role="tablist">
+                <button type="button" class="pb-tab ${activeTab === 'jaz' ? 'is-active' : ''}" data-pt="jaz">JAZ Console (${run.jaz.total_calls} steps)</button>
+                <button type="button" class="pb-tab ${activeTab === 'claude' ? 'is-active' : ''}" data-pt="claude">Claude Code (${ccToolCount} tool calls)</button>
+                ${hasDiff ? `<button type="button" class="pb-tab ${activeTab === 'diff' ? 'is-active' : ''}" data-pt="diff">Side-by-side git diff</button>` : ''}
+              </div>
+            </div>
+            <div data-pt-pane="jaz" ${activeTab === 'jaz' ? '' : 'hidden'}>${renderJazTab(run)}</div>
+            <div data-pt-pane="claude" ${activeTab === 'claude' ? '' : 'hidden'}>${renderClaudeTab(run)}</div>
+            ${hasDiff ? `<div data-pt-pane="diff" ${activeTab === 'diff' ? '' : 'hidden'}>${renderDiffTab(run)}</div>` : ''}
+          `;
 
-        const tabs = body.querySelectorAll<HTMLButtonElement>('[data-pt]');
-        const panes = body.querySelectorAll<HTMLElement>('[data-pt-pane]');
-        tabs.forEach((tab) => {
-          tab.addEventListener('click', () => {
-            const target = tab.dataset.pt;
-            tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
-            panes.forEach((p) => {
-              p.hidden = p.dataset.ptPane !== target;
+          body.querySelectorAll<HTMLButtonElement>('[data-pr]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeRunIdx = Number(btn.dataset.pr || 0);
+              render();
             });
           });
-        });
+          body.querySelectorAll<HTMLButtonElement>('[data-pt]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              activeTab = btn.dataset.pt || 'jaz';
+              render();
+            });
+          });
+        };
+
+        render();
       } catch (err: any) {
         loaded = false;
         body.innerHTML = `<div class="prov-loading mono">Could not load provenance log: ${esc(err?.message || String(err))}</div>`;
